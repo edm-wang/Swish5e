@@ -10,7 +10,7 @@ from swish5e.tasks.shot import task
 
 @pytest.fixture(scope="module")
 def env():
-  cfg = task.ur5e_shot_env()
+  cfg = task.ur5e_shot_env(speed_scale=1.0, gain_randomization=0.0)
   cfg.sim.nworld = 1
   cfg.sim.xpu_device = "cpu"
   cfg.sim.impl = "cpp"

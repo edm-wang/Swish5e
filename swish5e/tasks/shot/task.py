@@ -7,6 +7,8 @@ from mujoco_playground._src.objects import primitive
 from reaf.simulation import torch as device
 from reaf.simulation.torch import action_history
 from reaf.simulation.torch import flat_scene as config
+from reaf.simulation.torch import model_randomization
+from reaf.simulation.torch import noise
 from reaf.simulation.torch import processors
 
 from swish5e import objects
@@ -27,6 +29,10 @@ EPISODE_LENGTH = 2.6
 # Largest residual joint offset the policy can command, in radians.
 RESIDUAL_SCALE = 0.3
 LAUNCH_ANGLE = math.radians(50.0)
+# The uncalibrated baseline lands about 0.2 m short because the arm lags the
+# nominal swing. This gain removes that error at nominal actuator gains (32/32
+# makes in scripts/calibrate_baseline.py).
+CALIBRATED_SPEED_SCALE = 1.04
 
 
 def _base_scene() -> mujoco.MjSpec:
@@ -48,8 +54,24 @@ def _base_scene() -> mujoco.MjSpec:
   return spec
 
 
-def ur5e_shot_env() -> config.Environment:
-  """UR5e shot environment configuration."""
+def ur5e_shot_env(
+    speed_scale: float = CALIBRATED_SPEED_SCALE,
+    release_delay: float = 0.0,
+    gain_randomization: float = 0.2,
+) -> config.Environment:
+  """UR5e shot environment configuration.
+
+  Args:
+    speed_scale: Gain on the baseline's release speed. 1.0 is the uncalibrated
+      physics baseline; the default was fitted with nominal actuator gains.
+    release_delay: Extra time before the scripted release, in seconds.
+    gain_randomization: Each episode scales the arm's position and damping
+      gains by independent factors in [1 - x, 1 + x]. The baseline plans with
+      the nominal gains, so only the policy can react to the change.
+
+  Returns:
+    The environment config.
+  """
   joints = [constant.PREFIX + j for j in constant.JOINTS]
   actuators = [constant.PREFIX + a for a in constant.ACTUATORS]
   num_active = constant.NUM_ACTIVE
@@ -85,6 +107,7 @@ def ur5e_shot_env() -> config.Environment:
           hold_time=HOLD_TIME,
           swing_time=SWING_TIME,
           timeout=SHOT_TIMEOUT,
+          release_delay=release_delay,
       ),
   }
 
@@ -177,8 +200,25 @@ def ur5e_shot_env() -> config.Environment:
           bearing_range=reset.degrees(-30.0, 30.0),
           height_range=(0.9, 1.5),
           launch_angle=LAUNCH_ANGLE,
+          speed_scale=speed_scale,
       ),
   }
+  if gain_randomization > 0:
+    gain_noise = noise.uniform(
+        1.0 - gain_randomization, 1.0 + gain_randomization, op="scale"
+    )
+    resetters["domain_randomization"] = config.Component(
+        device.DomainRandomizationResetter,
+        terms={
+            "actuator_gains": config.Term(
+                model_randomization.randomize_actuator_gains,
+                pattern=constant.PREFIX + ".*",
+                kp_noise=gain_noise,
+                kd_noise=gain_noise,
+                trigger="reset",
+            ),
+        },
+    )
 
   return config.Environment(
       base_scene=_base_scene(),

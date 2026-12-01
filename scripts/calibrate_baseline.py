@@ -23,7 +23,7 @@ _SCALES = flags.DEFINE_list("scales", ["1.0", "1.03", "1.06"], "Speed gains.")
 def evaluate(delay: float, scale: float, shots: int, seed: int):
   """Returns (makes, mean along-track miss, mean miss distance)."""
   torch.manual_seed(seed)
-  cfg = task.ur5e_shot_env()
+  cfg = task.ur5e_shot_env(speed_scale=1.0, gain_randomization=0.0)
   cfg.sim.nworld = 1
   cfg.sim.xpu_device = "cpu"
   cfg.sim.impl = "cpp"
