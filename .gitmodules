@@ -1,0 +1,16 @@
+[submodule "external/mujoco_menagerie"]
+	path = external/mujoco_menagerie
+	url = https://github.com/google-deepmind/mujoco_menagerie
+	shallow = true
+[submodule "external/mujoco_playground"]
+	path = external/mujoco_playground
+	url = https://github.com/google-deepmind/mujoco_playground
+	shallow = true
+[submodule "external/cleanrl"]
+	path = external/cleanrl
+	url = https://github.com/vwxyzjn/cleanrl
+	shallow = true
+[submodule "external/pycma"]
+	path = external/pycma
+	url = https://github.com/CMA-ES/pycma
+	shallow = true

@@ -1,0 +1,84 @@
+"""Runs the shot task on one plain-MuJoCo world (no GPU or Warp needed)."""
+
+import pytest
+from reaf.simulation.torch import flat_scene
+import torch
+
+from swish5e import objects
+from swish5e.tasks.shot import task
+
+
+@pytest.fixture(scope="module")
+def env():
+  cfg = task.ur5e_shot_env()
+  cfg.sim.nworld = 1
+  cfg.sim.xpu_device = "cpu"
+  cfg.sim.impl = "cpp"
+  return flat_scene.build_env(cfg)
+
+
+def _zero_action():
+  return {"actions": torch.zeros(1, 4)}
+
+
+def _run_until_done(env, max_steps=140):
+  throw = env.device_layer.get_device("throw")
+  for step in range(1, max_steps + 1):
+    env.step(_zero_action())
+    if bool(throw._done):
+      return step
+  raise AssertionError("the shot was never decided")
+
+
+def test_observation_and_action_shapes(env):
+  timestep = env.reset()
+  assert timestep.observation["policy"].shape == (1, 21)
+  assert timestep.observation["critic"].shape == (1, 30)
+  assert env.action_spec()["actions"].shape == (1, 4)
+
+
+def test_baseline_throw_releases_near_the_planned_speed(env):
+  torch.manual_seed(0)
+  env.reset()
+  throw = env.device_layer.get_device("throw")
+  steps = _run_until_done(env)
+  assert steps * task.CONTROL_TIMESTEP < task.SHOT_TIMEOUT
+  assert bool(throw._released)
+  assert 3.0 < float(throw._release_speed) < 7.0
+  # The baseline ignores actuator dynamics: it should be close, not perfect.
+  assert float(throw._miss_dist) < 0.6
+
+
+def test_ball_dropped_through_the_rim_scores(env):
+  env.reset()
+  throw = env.device_layer.get_device("throw")
+  data = env.device_layer.sim.data
+  release_step = round(throw.release_time / task.CONTROL_TIMESTEP) + 1
+  for _ in range(release_step):
+    env.step(_zero_action())
+  assert bool(throw._released) and not bool(throw._decided)
+  rim = data.mocap_pos[0, throw._mocap_id].clone()
+  adr = throw._ball_qpos
+  data.qpos[0, adr : adr + 3] = rim + torch.tensor([0.0, 0.0, 0.3])
+  data.qvel[0, throw._ball_qvel : throw._ball_qvel + 6] = 0.0
+  throw._prev_height[:] = rim[2] + 0.3
+  _run_until_done(env)
+  assert bool(throw._scored)
+  assert float(throw._miss_dist) < objects.RIM_RADIUS - objects.BALL_RADIUS
+
+
+def test_ball_dropped_beside_the_rim_misses(env):
+  env.reset()
+  throw = env.device_layer.get_device("throw")
+  data = env.device_layer.sim.data
+  release_step = round(throw.release_time / task.CONTROL_TIMESTEP) + 1
+  for _ in range(release_step):
+    env.step(_zero_action())
+  rim = data.mocap_pos[0, throw._mocap_id].clone()
+  adr = throw._ball_qpos
+  data.qpos[0, adr : adr + 3] = rim + torch.tensor([0.0, 0.4, 0.3])
+  data.qvel[0, throw._ball_qvel : throw._ball_qvel + 6] = 0.0
+  throw._prev_height[:] = rim[2] + 0.3
+  _run_until_done(env)
+  assert not bool(throw._scored)
+  assert float(throw._miss_dist) == pytest.approx(0.4, abs=0.02)
