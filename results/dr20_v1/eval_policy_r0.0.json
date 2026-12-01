@@ -1,0 +1,10 @@
+{
+  "controller": "policy",
+  "checkpoint": "/data/user_data/edmondwa/swish5e/runs/dr20_v1",
+  "shots": 1024,
+  "seed": 2000,
+  "make_rate": 1.0,
+  "mean_miss_dist_m": 0.052416685968637466,
+  "median_miss_dist_m": 0.053103476762771606,
+  "mean_release_speed_mps": 5.454779148101807
+}

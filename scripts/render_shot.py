@@ -18,6 +18,9 @@ from mujoco_playground._src.rl.rsl_rl import checkpoint as checkpoint_lib
 from mujoco_playground._src.rl.rsl_rl import vecenv_wrapper
 from reaf.simulation import torch as reaf_torch
 import numpy as np
+from PIL import Image
+from PIL import ImageDraw
+from PIL import ImageFont
 from rsl_rl import runners
 import tensordict
 import torch
@@ -46,11 +49,16 @@ def _camera() -> mujoco.MjvCamera:
   return camera
 
 
-def _label(frame: np.ndarray, made: bool) -> np.ndarray:
-  """Marks the top of the frame green for a make and red for a miss."""
-  frame = frame.copy()
-  frame[:12] = [40, 200, 80] if made else [220, 60, 50]
-  return frame
+def _label(frame: np.ndarray, name: str, made: bool) -> np.ndarray:
+  """Adds the controller name and the outcome, on a green or red strip."""
+  image = Image.fromarray(frame)
+  draw = ImageDraw.Draw(image)
+  draw.rectangle(
+      [0, 0, image.width, 34], fill=(40, 160, 70) if made else (200, 60, 50)
+  )
+  text = f"{name}: {'make' if made else 'miss'}"
+  draw.text((12, 6), text, fill=(255, 255, 255), font=ImageFont.load_default(20))
+  return np.asarray(image)
 
 
 def render(
@@ -108,7 +116,8 @@ def render(
       for _ in range(round(_FOLLOW_THROUGH / env.device_layer.control_timestep)):
         mujoco.mj_step(model, data, substeps)
         shot.append(frame())
-      frames.append([_label(f, made) for f in shot])
+      name = "Residual PPO" if policy is not None else "Physics baseline"
+      frames.append([_label(f, name, made) for f in shot])
       outcomes.append(made)
   renderer.close()
   return frames, outcomes
