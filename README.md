@@ -23,9 +23,10 @@ height.
 4. **Score.** A make is the ball coming down through the rim plane inside the
    rim. The reward is +10 for a make, minus the miss distance in metres.
 
-The baseline on its own releases at about the planned speed but misses by
-roughly 0.2 m, because it ignores actuator lag and torque limits. That gap is
-what the policy has to learn.
+The baseline alone lands about 0.2 m short, because the arm lags the planned
+swing. A single fitted speed gain fixes that when the arm behaves as modelled,
+so the task also randomizes the actuator gains each episode, which the
+baseline cannot see. Correcting for that is what the policy has to learn.
 
 ## Layout
 
@@ -88,16 +89,42 @@ UR5e folder, since the full checkout is about 2 GB.
 (`--overrides`, `--env_overrides`, `--resume_path`, `--seed`). Training on
 Babel goes through `slurm/train.sbatch`.
 
+## Results
+
+Each episode scales the arm's position and damping gains by independent random
+factors. The baseline plans with the nominal gains; the policy sees joint
+positions and velocities during the swing and can react. Run `dr20_v2`: 1500
+PPO iterations (31 minutes on one GPU) with gains randomized by ±20%, one seed.
+
+| Gain randomization | Calibrated baseline | Residual PPO |
+|---|---|---|
+| none | 96.2% | 100.0% |
+| ±10% | 31.0% | 100.0% |
+| ±20% (training level) | 17.8% | 99.2% |
+| ±30% | 11.5% | 90.1% |
+
+Make rate over 1024 shots per cell at the same unseen hoop positions. Without
+its fitted speed gain the baseline makes 0% even at nominal gains, landing
+about 0.17 m short. Figures, the evaluation files and a side-by-side clip are
+in `results/dr20_v2/`; `results/dr20_v1/` holds the first, 500-iteration run.
+
+To reproduce on Babel:
+
+```bash
+RUN_NAME=myrun sbatch slurm/train.sbatch --overrides='{"max_iterations": 1500}'
+sbatch slurm/cpu.sbatch bash slurm/results.sh myrun
+```
+
 ## Status
 
-Working: the scene, the baseline throw, release and scoring, the unit tests,
-and a short PPO run on both the plain MuJoCo and MuJoCo Warp backends (CPU).
+Working: the scene, the calibrated baseline, release and scoring, training and
+evaluation on Babel, result figures and clips, and the unit tests.
 
 Not done yet:
 
-- No full training run; the PPO settings and reward weights are untuned.
-- `slurm/train.sbatch` and the CUDA setup targets have not been run.
-- Playing back or rendering a trained policy.
+- One seed and untuned PPO settings; no repeat runs.
+- The comparisons without the baseline (PPO from scratch, CMA-ES).
+- `make setup-cu13` has not been run.
 
 ## Simplifications to revisit
 
@@ -111,8 +138,7 @@ Not done yet:
 
 ## Next steps
 
-1. Train on Babel and compare make rate against the baseline on held-out hoop
-   positions.
+1. Repeat the run over several seeds.
 2. Replace RSL-RL's PPO with our own single-file implementation (curriculum
    over hoop positions, randomized ball mass and release timing).
 3. Add the comparisons: PPO without the baseline, and CMA-ES over open-loop
