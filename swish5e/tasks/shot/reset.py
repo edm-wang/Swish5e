@@ -20,6 +20,7 @@ class ShotResetter(environment.EnvironmentReset):
       bearing_range: tuple[float, float],
       height_range: tuple[float, float],
       launch_angle: float,
+      speed_scale: float = 1.0,
   ):
     """Initializes the resetter.
 
@@ -35,6 +36,8 @@ class ShotResetter(environment.EnvironmentReset):
     self._bearing_range = bearing_range
     self._height_range = height_range
     self._launch_angle = launch_angle
+    # Calibration gain on the baseline's release speed.
+    self._speed_scale = speed_scale
     self._model = throw_model.ur5e_throw_model()
 
   def on_reset(self, config: Any, env_mask: torch.Tensor) -> None:
@@ -65,6 +68,7 @@ class ShotResetter(environment.EnvironmentReset):
     hoop.set_quat(env_mask, hoop_quat)
 
     pan, release_vel, _ = self._model.plan(hoop_pos - base, self._launch_angle)
+    release_vel = release_vel * self._speed_scale
     release_pose = torch.tensor(self._model.release_pose, device=device)
     throw = self._env.device_layer.get_device("throw")
     throw.set_plan(

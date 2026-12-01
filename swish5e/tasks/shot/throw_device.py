@@ -78,6 +78,7 @@ class ThrowDevice(device_base.Device):
       swing_time: float,
       timeout: float,
       velocity_feedforward: bool = True,
+      release_delay: float = 0.0,
   ):
     self._name = name
     self._joint_names = list(joint_names)
@@ -93,6 +94,8 @@ class ThrowDevice(device_base.Device):
     self._swing_time = swing_time
     self._timeout = timeout
     self._velocity_feedforward = velocity_feedforward
+    # Calibration: release this long after the nominal release time.
+    self._release_delay = release_delay
 
   @property
   def name(self) -> str:
@@ -100,7 +103,7 @@ class ThrowDevice(device_base.Device):
 
   @property
   def release_time(self) -> float:
-    return self._hold_time + self._swing_time
+    return self._hold_time + self._swing_time + self._release_delay
 
   def initialize(self, simulator: simulator_module.Simulator) -> None:
     mj_model = simulator.mj_model
