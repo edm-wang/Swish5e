@@ -53,4 +53,4 @@ test:
 NWORLD ?= 1
 .PHONY: baseline
 baseline:
-	$(PYTHON) scripts/eval_baseline.py --nworld=$(NWORLD)
+	$(PYTHON) scripts/evaluate.py --nworld=$(NWORLD)

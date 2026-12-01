@@ -36,7 +36,7 @@ what the policy has to learn.
 | `swish5e/baseline/` | Projectile motion, throw planning, nominal swing trajectory |
 | `swish5e/tasks/shot/` | The task: throw device, observations and rewards, reset, config |
 | `swish5e/rl/registry.py` | Registers `UR5eShot` with Playground; PPO settings |
-| `scripts/` | `train.py`, `eval_baseline.py` |
+| `scripts/` | `train.py`, `evaluate.py`, `calibrate_baseline.py` |
 | `slurm/` | Babel job script |
 | `tests/` | Unit tests (plain MuJoCo, no GPU) |
 | `external/` | Reference repos as git submodules |
@@ -73,8 +73,8 @@ UR5e folder, since the full checkout is about 2 GB.
 
 ```bash
 # The baseline alone: one shot on plain MuJoCo, or many on MuJoCo Warp.
-.venv/bin/python scripts/eval_baseline.py --nworld=1
-.venv/bin/python scripts/eval_baseline.py --nworld=64 --device=cuda:0
+.venv/bin/python scripts/evaluate.py --nworld=1
+.venv/bin/python scripts/evaluate.py --nworld=64 --device=cuda:0
 
 # A two-iteration training run on CPU, to check the pipeline.
 .venv/bin/python scripts/train.py --device=cpu \
