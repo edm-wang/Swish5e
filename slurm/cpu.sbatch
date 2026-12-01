@@ -26,7 +26,8 @@ export UV_CACHE_DIR=$DATA/uv-cache
 export UV_LINK_MODE=copy
 export UV_PYTHON_INSTALL_DIR=$DATA/uv-python
 export WARP_CACHE_PATH=$DATA/wp_kernel_cache
-export MUJOCO_GL=osmesa
+# Babel nodes have EGL but not OSMesa.
+export MUJOCO_GL=${MUJOCO_GL:-egl}
 
 cd "$REPO"
 mkdir -p "$DATA"
