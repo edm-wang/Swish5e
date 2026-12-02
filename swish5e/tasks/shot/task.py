@@ -11,6 +11,7 @@ from reaf.simulation.torch import model_randomization
 from reaf.simulation.torch import noise
 from reaf.simulation.torch import processors
 
+from swish5e import arena
 from swish5e import objects
 from swish5e.robots.ur5e import constant
 from swish5e.robots.ur5e import scene as ur5e_scene
@@ -51,6 +52,7 @@ def _base_scene() -> mujoco.MjSpec:
       contype=0,
       conaffinity=0,
   )
+  arena.dress(spec, centre=(x, y))
   return spec
 
 
@@ -92,6 +94,11 @@ def ur5e_shot_env(
           device.MocapDevice,
           body_name="hoop/hoop",
       ).attach(objects.hoop, prefix="hoop", pos=(2.0, 0.0, 1.2)),
+      # Visual only: the foot of the stand and the key, on the floor.
+      "hoop_base": config.Component(
+          device.MocapDevice,
+          body_name="hoop_base/base",
+      ).attach(objects.hoop_base, prefix="hoop_base", pos=(2.0, 0.0, 0.0)),
       # Listed last so that it steps after the devices it reads from.
       "throw": config.Component(
           throw_device.ThrowDevice,

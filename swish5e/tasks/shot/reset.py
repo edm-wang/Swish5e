@@ -66,6 +66,11 @@ class ShotResetter(environment.EnvironmentReset):
     hoop = self._env.device_layer.get_device("hoop")
     hoop.set_pos(env_mask, hoop_pos)
     hoop.set_quat(env_mask, hoop_quat)
+    # The foot of the stand and the key follow the hoop along the floor.
+    floor_pos = hoop_pos * torch.tensor([1.0, 1.0, 0.0], device=device)
+    hoop_base = self._env.device_layer.get_device("hoop_base")
+    hoop_base.set_pos(env_mask, floor_pos)
+    hoop_base.set_quat(env_mask, hoop_quat)
 
     pan, release_vel, _ = self._model.plan(hoop_pos - base, self._launch_angle)
     release_vel = release_vel * self._speed_scale

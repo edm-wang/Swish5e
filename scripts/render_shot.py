@@ -34,18 +34,18 @@ _OUTPUT = flags.DEFINE_string("output", "shot.mp4", "Output video path.")
 _SHOTS = flags.DEFINE_integer("shots", 4, "Number of throws in the clip.")
 _SEED = flags.DEFINE_integer("seed", 0, "Random seed for hoop positions.")
 _FPS = flags.DEFINE_integer("fps", 25, "Video frame rate; 50 is real time.")
-_WIDTH = flags.DEFINE_integer("width", 640, "Width of one panel in pixels.")
-_HEIGHT = flags.DEFINE_integer("height", 480, "Height in pixels.")
+_WIDTH = flags.DEFINE_integer("width", 960, "Width of one panel in pixels.")
+_HEIGHT = flags.DEFINE_integer("height", 540, "Height in pixels.")
 # Seconds of flight shown after a shot is decided, so a make is seen to drop.
 _FOLLOW_THROUGH = 0.5
 
 
 def _camera() -> mujoco.MjvCamera:
   camera = mujoco.MjvCamera()
-  camera.lookat[:] = [0.9, 0.0, 1.1]
-  camera.distance = 4.6
-  camera.azimuth = 100.0
-  camera.elevation = -12.0
+  camera.lookat[:] = [1.0, 0.0, 1.0]
+  camera.distance = 5.0
+  camera.azimuth = 80.0
+  camera.elevation = -13.0
   return camera
 
 

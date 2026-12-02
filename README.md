@@ -33,7 +33,8 @@ baseline cannot see. Correcting for that is what the policy has to learn.
 | Path | Contents |
 |---|---|
 | `swish5e/robots/ur5e/` | UR5e from Menagerie with a ball cradle; joint names and poses |
-| `swish5e/objects.py` | Ball and hoop |
+| `swish5e/objects.py` | Ball, hoop with net and stand, and the key on the floor |
+| `swish5e/arena.py` | Court, lines, boards and seating (visual only) |
 | `swish5e/baseline/` | Projectile motion, throw planning, nominal swing trajectory |
 | `swish5e/tasks/shot/` | The task: throw device, observations and rewards, reset, config |
 | `swish5e/rl/registry.py` | Registers `UR5eShot` with Playground; PPO settings |
