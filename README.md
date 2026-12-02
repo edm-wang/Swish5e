@@ -109,6 +109,25 @@ its fitted speed gain the baseline makes 0% even at nominal gains, landing
 about 0.17 m short. Figures, the evaluation files and a side-by-side clip are
 in `results/dr20_v2/`; `results/dr20_v1/` holds the first, 500-iteration run.
 
+### By shooting distance
+
+The court is drawn at the scale of the mini hoop, which puts the free-throw
+line 2.03 m from the rim and the three-point line 3.24 m. Make rate over 1024
+shots at each fixed distance, gains randomized by ±20%:
+
+| Distance | Calibrated baseline | PPO trained on 1.5-2.5 m (`dr20_v2`) | PPO trained on 1.5-3.6 m (`dr20_far`) |
+|---|---|---|---|
+| 1.5 m | 21.9% | 99.6% | 98.7% |
+| 2.03 m (free throw) | 17.9% | 99.2% | 97.4% |
+| 2.5 m | 13.7% | 97.6% | 96.7% |
+| 3.0 m | 11.1% | 93.3% | 95.3% |
+| 3.24 m (three-point) | 9.3% | 89.1% | 94.1% |
+| 3.6 m | 8.2% | 80.5% | 91.4% |
+
+Both policies are one seed, 1500 iterations. `slurm/distances.sh` produces the
+evaluation files and `distance.png` in each results directory. The arm's joint
+speeds in these throws go well past a real UR5e's limit (see Simplifications).
+
 ![Make rate at each step](results/dr20_v2/summary.png)
 
 ![One shot at the same hoop: baseline and policy](results/dr20_v2/shot_strobe.png)
