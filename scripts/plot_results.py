@@ -39,6 +39,14 @@ _TRAINED_ON = flags.DEFINE_string(
 )
 # Court lines at the scale of the mini hoop (see swish5e/arena.py).
 _COURT_LINES = {"free-throw line": 2.03, "three-point line": 3.24}
+_BASELINE_RATE = flags.DEFINE_float(
+    "baseline_rate", None,
+    "Baseline make rate (0-1) for the training curve, when the directory has"
+    " no eval_baseline_r<level>.json.",
+)
+_CURVE_ONLY = flags.DEFINE_bool(
+    "curve_only", False, "Only draw the training curve."
+)
 _MAKE_RADIUS_CM = flags.DEFINE_float(
     "make_radius_cm", 7.0,
     "Largest miss distance that still scores: rim radius minus ball radius.",
@@ -146,6 +154,8 @@ def plot_training_curve(results: str) -> None:
       f"{rates[-1]:.0f}%", (steps[-1], rates[-1]), textcoords="offset points",
       xytext=(6, 0), va="center", color=_TEXT, fontsize=11,
   )
+  if baseline is None and _BASELINE_RATE.value is not None:
+    baseline = {"make_rate": _BASELINE_RATE.value}
   if baseline is not None:
     label, color = _SERIES["baseline"]
     rate = 100 * baseline["make_rate"]
@@ -163,12 +173,13 @@ def plot_training_curve(results: str) -> None:
       "Make rate during training", loc="left", color=_TEXT, fontsize=14,
       fontweight="bold", pad=26,
   )
+  conditions = f"Actuator gains randomized by ±{100 * level:.0f}%"
+  if _TRAINED_ON.value:
+    conditions = f"Trained on {_TRAINED_ON.value}"
   ax.text(
-      0, 1.04,
-      f"Actuator gains randomized by ±{100 * level:.0f}%; training episodes"
-      " include exploration noise",
+      0, 1.04, f"{conditions}; includes exploration noise",
       transform=ax.transAxes, color=_MUTED, fontsize=10,
-  )
+  ).set_in_layout(False)
   _style(ax)
   ax.legend(
       frameon=False, loc="lower right", fontsize=11, labelcolor=_TEXT,
@@ -442,6 +453,10 @@ def plot_angle(results: str) -> None:
 
 def main(argv):
   del argv
+  if _CURVE_ONLY.value:
+    plot_training_curve(_RESULTS.value)
+    print(f"wrote training_curve.png to {_RESULTS.value}")
+    return
   plot_distance(_RESULTS.value)
   plot_angle(_RESULTS.value)
   if _DISTANCES_ONLY.value:
