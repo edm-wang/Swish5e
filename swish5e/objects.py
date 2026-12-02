@@ -23,16 +23,11 @@ _NET_DROP = 0.14
 _NET_BOTTOM_RADIUS = 0.065
 # The post stands this far behind the rim centre, and is long enough to reach
 # the floor from the highest rim.
-POST_OFFSET = 0.6
+POST_OFFSET = 0.95
 _POST_LENGTH = 1.7
-# The key: the painted lane on the floor in front of the hoop.
-_KEY_LENGTH = 0.95
-_KEY_HALF_WIDTH = 0.36
 _ORANGE = [0.9, 0.2, 0.1, 1.0]
 _STEEL = [0.20, 0.22, 0.26, 1.0]
 _PAD = [0.14, 0.30, 0.55, 1.0]
-_KEY_PAINT = [0.14, 0.30, 0.55, 1.0]
-_LINE = [0.97, 0.97, 0.95, 1.0]
 
 
 def ball() -> mujoco.MjSpec:
@@ -175,36 +170,20 @@ def _add_post(body) -> None:
 
 
 def hoop_base() -> mujoco.MjSpec:
-  """What stands on the floor under the hoop: mocap body `base`.
+  """What lies on the floor around the hoop: mocap body `base`.
 
   The origin is on the floor below the rim centre, with the same yaw as the
   hoop. It carries the foot of the stand, the padding round the post, and the
-  key painted in front of the hoop. All of it is visual.
+  half court with its seating. All of it is visual.
   """
   spec = mujoco.MjSpec()
   spec.modelname = "hoop_base"
   body = spec.worldbody.add_body(name="base", mocap=True)
   x = POST_OFFSET
-  arena.add_box(body, "foot", [x - 0.2, -0.3, 0.0], [x + 0.5, 0.3, 0.1], _STEEL)
+  arena.add_box(body, "foot", [x - 0.15, -0.3, 0.0], [x + 0.55, 0.3, 0.1], _STEEL)
   arena.add_box(
-      body, "weight", [x + 0.15, -0.24, 0.1], [x + 0.45, 0.24, 0.22], _STEEL
+      body, "weight", [x + 0.2, -0.24, 0.1], [x + 0.5, 0.24, 0.22], _STEEL
   )
   arena.add_box(body, "pad", [x - 0.07, -0.07, 0.1], [x + 0.07, 0.07, 0.75], _PAD)
-
-  # The key runs from under the backboard toward the shooter.
-  end = RIM_RADIUS + _BOARD_GAP
-  start = end - _KEY_LENGTH
-  w, half, paint = _KEY_HALF_WIDTH, arena.LINE_WIDTH / 2, 0.006
-  arena.add_box(body, "key", [start, -w, 0.0], [end, w, 0.004], _KEY_PAINT)
-  arena.add_box(body, "key_left", [start, w - half, 0.0], [end, w + half, paint], _LINE)
-  arena.add_box(body, "key_right", [start, -w - half, 0.0], [end, -w + half, paint], _LINE)
-  arena.add_box(body, "key_end", [end - half, -w, 0.0], [end + half, w, paint], _LINE)
-  arena.add_box(
-      body, "free_throw_line", [start - half, -w, 0.0], [start + half, w, paint],
-      _LINE,
-  )
-  arena.add_arc(
-      body, "free_throw_circle", (start, 0.0), w, math.pi / 2, 3 * math.pi / 2,
-      paint, _LINE, segments=16,
-  )
+  arena.add_court(spec, body)
   return spec

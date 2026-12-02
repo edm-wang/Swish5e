@@ -40,13 +40,23 @@ _HEIGHT = flags.DEFINE_integer("height", 540, "Height in pixels.")
 _FOLLOW_THROUGH = 0.5
 
 
-def _camera() -> mujoco.MjvCamera:
-  camera = mujoco.MjvCamera()
-  camera.lookat[:] = [1.0, 0.0, 1.0]
-  camera.distance = 5.0
-  camera.azimuth = 80.0
-  camera.elevation = -13.0
-  return camera
+def _aim(camera: mujoco.MjvCamera, hoop_pos: np.ndarray, yaw: float) -> None:
+  """Points the camera at the same part of the court, wherever the hoop is.
+
+  The court moves with the hoop from shot to shot. A camera fixed to the court
+  shows the robot shooting from a different spot each time.
+  """
+  # Look at a point in front of the hoop, from the side and a little behind
+  # the shooter.
+  forward, up = -1.3, 0.9
+  camera.lookat[:] = [
+      hoop_pos[0] + forward * np.cos(yaw),
+      hoop_pos[1] + forward * np.sin(yaw),
+      up,
+  ]
+  camera.distance = 5.6
+  camera.azimuth = 68.0 + np.degrees(yaw)
+  camera.elevation = -14.0
 
 
 def _label(frame: np.ndarray, name: str, made: bool) -> np.ndarray:
@@ -86,7 +96,7 @@ def render(
   throw = env.device_layer.get_device("throw")
   model, data = sim.mj_model, sim.mj_data
   renderer = mujoco.Renderer(model, height=_HEIGHT.value, width=_WIDTH.value)
-  camera = _camera()
+  camera = mujoco.MjvCamera()
   substeps = round(env.device_layer.control_timestep / model.opt.timestep)
 
   def frame() -> np.ndarray:
@@ -99,6 +109,12 @@ def render(
   with torch.inference_mode():
     for _ in range(_SHOTS.value):
       timestep = env.reset()
+      quat = data.mocap_quat[throw._mocap_id]
+      _aim(
+          camera,
+          data.mocap_pos[throw._mocap_id],
+          2.0 * np.arctan2(quat[3], quat[0]),
+      )
       shot = [frame()]
       while not bool(throw._done):
         if policy is None:

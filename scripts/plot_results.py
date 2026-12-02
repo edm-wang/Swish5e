@@ -5,7 +5,8 @@
 Reads `eval_<controller>_r<randomization>.json` (from evaluate.py) and the
 TensorBoard event file in the results directory, and writes
 `robustness.png`, `miss_distance.png`, `summary.png` and `training_curve.png`
-there. With `--compare=<another results directory>` it also writes
+there. If the directory holds `eval_<controller>_d<distance>.json` files (from
+slurm/distances.sh) it also writes `distance.png`. With `--compare=<another results directory>` it also writes
 `training_length.png`, which sets that run's policy beside this one's.
 """
 
@@ -30,6 +31,14 @@ _TRAIN_RANDOMIZATION = flags.DEFINE_float(
 _COMPARE = flags.DEFINE_string(
     "compare", None, "Results directory of a second run of the same setup."
 )
+_DISTANCES_ONLY = flags.DEFINE_bool(
+    "distances_only", False, "Draw only the make rate against distance."
+)
+_TRAINED_ON = flags.DEFINE_string(
+    "trained_on", "", "Distances the policy trained on, e.g. '1.5-2.5 m'."
+)
+# Court lines at the scale of the mini hoop (see swish5e/arena.py).
+_COURT_LINES = {"free-throw line": 2.03, "three-point line": 3.24}
 _MAKE_RADIUS_CM = flags.DEFINE_float(
     "make_radius_cm", 7.0,
     "Largest miss distance that still scores: rim radius minus ball radius.",
@@ -55,10 +64,13 @@ def _style(ax) -> None:
   ax.set_axisbelow(True)
 
 
-def _load_evals(results: str) -> dict[str, dict[float, dict]]:
+def _load_evals(results: str, key: str = "r") -> dict[str, dict[float, dict]]:
+  """Evaluations by controller and level: `r` files or `d` (distance) files."""
   evals = {name: {} for name in _SERIES}
-  for path in glob.glob(os.path.join(results, "eval_*_r*.json")):
-    match = re.fullmatch(r"eval_(\w+)_r([\d.]+)\.json", os.path.basename(path))
+  for path in glob.glob(os.path.join(results, f"eval_*_{key}*.json")):
+    match = re.fullmatch(
+        rf"eval_(\w+)_{key}([\d.]+)\.json", os.path.basename(path)
+    )
     if match and match.group(1) in evals:
       with open(path) as f:
         evals[match.group(1)][float(match.group(2))] = json.load(f)
@@ -328,8 +340,60 @@ def plot_training_length(results: str, other: str) -> None:
   plt.close(fig)
 
 
+def plot_distance(results: str) -> None:
+  evals = _load_evals(results, key="d")
+  if not evals["baseline"]:
+    return
+  shots = next(iter(evals["baseline"].values()))["shots"]
+  fig, ax = plt.subplots(figsize=(7.5, 4.6), dpi=200)
+  for label, x in _COURT_LINES.items():
+    ax.axvline(x, color=_MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    ax.text(
+        x, 113, label, ha="center", va="bottom", color=_MUTED, fontsize=10,
+        backgroundcolor="white",
+    )
+  for name, (label, color) in _SERIES.items():
+    xs = sorted(evals[name])
+    rates = [100 * evals[name][x]["make_rate"] for x in xs]
+    ax.plot(
+        xs, rates, color=color, linewidth=2, marker="o", markersize=8,
+        markeredgecolor="white", markeredgewidth=2, label=label, clip_on=False,
+    )
+    above = name == "policy"
+    for x, rate in zip(xs, rates):
+      if x in _COURT_LINES.values() or x in (xs[0], xs[-1]):
+        ax.annotate(
+            f"{rate:.0f}%", (x, rate), textcoords="offset points",
+            xytext=(0, 9 if above else -17), ha="center", color=_TEXT,
+            fontsize=11,
+        )
+  ax.set_ylim(0, 122)
+  ax.set_yticks([0, 25, 50, 75, 100])
+  ax.set_yticklabels([f"{v}%" for v in (0, 25, 50, 75, 100)])
+  ax.set_xlabel(
+      "Distance from the robot to the rim (m)", color=_MUTED, fontsize=11,
+      labelpad=8,
+  )
+  subtitle = (
+      f"{shots} shots per point; actuator gains vary by"
+      f" ±{100 * _TRAIN_RANDOMIZATION.value:.0f}%"
+  )
+  if _TRAINED_ON.value:
+    subtitle += f"; policy trained on {_TRAINED_ON.value}"
+  _titles(ax, "Make rate by shooting distance", subtitle)
+  _style(ax)
+  ax.legend(frameon=False, loc="center left", fontsize=11, labelcolor=_TEXT)
+  fig.tight_layout()
+  fig.savefig(os.path.join(results, "distance.png"), facecolor="white")
+  plt.close(fig)
+
+
 def main(argv):
   del argv
+  plot_distance(_RESULTS.value)
+  if _DISTANCES_ONLY.value:
+    print(f"wrote distance.png to {_RESULTS.value}")
+    return
   plot_robustness(_RESULTS.value)
   plot_training_curve(_RESULTS.value)
   plot_miss_distance(_RESULTS.value)

@@ -52,7 +52,7 @@ def _base_scene() -> mujoco.MjSpec:
       contype=0,
       conaffinity=0,
   )
-  arena.dress(spec, centre=(x, y))
+  arena.dress(spec)
   return spec
 
 
@@ -60,6 +60,7 @@ def ur5e_shot_env(
     speed_scale: float = CALIBRATED_SPEED_SCALE,
     release_delay: float = 0.0,
     gain_randomization: float = 0.2,
+    distance_range: tuple[float, float] = (1.5, 2.5),
 ) -> config.Environment:
   """UR5e shot environment configuration.
 
@@ -70,6 +71,9 @@ def ur5e_shot_env(
     gain_randomization: Each episode scales the arm's position and damping
       gains by independent factors in [1 - x, 1 + x]. The baseline plans with
       the nominal gains, so only the policy can react to the change.
+    distance_range: Horizontal distance from the robot's base to the rim
+      centre, in metres. At the scale of the mini hoop the free-throw line is
+      2.03 m from the rim and the three-point line 3.24 m.
 
   Returns:
     The environment config.
@@ -94,7 +98,7 @@ def ur5e_shot_env(
           device.MocapDevice,
           body_name="hoop/hoop",
       ).attach(objects.hoop, prefix="hoop", pos=(2.0, 0.0, 1.2)),
-      # Visual only: the foot of the stand and the key, on the floor.
+      # Visual only: the foot of the stand and the court around the hoop.
       "hoop_base": config.Component(
           device.MocapDevice,
           body_name="hoop_base/base",
@@ -203,7 +207,7 @@ def ur5e_shot_env(
       "shot": config.Component(
           reset.ShotResetter,
           base_pos=constant.BASE_POS,
-          distance_range=(1.5, 2.5),
+          distance_range=tuple(distance_range),
           bearing_range=reset.degrees(-30.0, 30.0),
           height_range=(0.9, 1.5),
           launch_angle=LAUNCH_ANGLE,
