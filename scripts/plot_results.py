@@ -180,10 +180,16 @@ def plot_training_curve(results: str) -> None:
 
 
 def _titles(ax, title: str, subtitle: str) -> None:
+  lines = subtitle.count("\n") + 1
   ax.set_title(
-      title, loc="left", color=_TEXT, fontsize=14, fontweight="bold", pad=26
+      title, loc="left", color=_TEXT, fontsize=14, fontweight="bold",
+      pad=12 + 14 * lines,
   )
-  ax.text(0, 1.04, subtitle, transform=ax.transAxes, color=_MUTED, fontsize=10)
+  # Kept out of the layout so that a long subtitle cannot squeeze the axes.
+  ax.text(
+      0, 1.04, subtitle, transform=ax.transAxes, color=_MUTED, fontsize=10,
+      va="bottom",
+  ).set_in_layout(False)
 
 
 def _level_ticks(ax, levels: list[float]) -> None:
@@ -364,8 +370,8 @@ def plot_distance(results: str) -> None:
       if x in _COURT_LINES.values() or x in (xs[0], xs[-1]):
         ax.annotate(
             f"{rate:.0f}%", (x, rate), textcoords="offset points",
-            xytext=(0, 9 if above else -17), ha="center", color=_TEXT,
-            fontsize=11,
+            xytext=(0, 9 if above or rate < 15 else -17), ha="center",
+            color=_TEXT, fontsize=11,
         )
   ax.set_ylim(0, 122)
   ax.set_yticks([0, 25, 50, 75, 100])
@@ -379,7 +385,7 @@ def plot_distance(results: str) -> None:
       f" ±{100 * _TRAIN_RANDOMIZATION.value:.0f}%"
   )
   if _TRAINED_ON.value:
-    subtitle += f"; policy trained on {_TRAINED_ON.value}"
+    subtitle += f"\nPolicy trained on {_TRAINED_ON.value}"
   _titles(ax, "Make rate by shooting distance", subtitle)
   _style(ax)
   ax.legend(frameon=False, loc="center left", fontsize=11, labelcolor=_TEXT)
@@ -406,15 +412,16 @@ def plot_angle(results: str) -> None:
       if x in (xs[0], 0.0, xs[-1]):
         ax.annotate(
             f"{rate:.0f}%", (x, rate), textcoords="offset points",
-            xytext=(0, 9 if above else -17), ha="center", color=_TEXT,
-            fontsize=11,
+            xytext=(0, 9 if above or rate < 15 else -17), ha="center",
+            color=_TEXT, fontsize=11,
         )
   ax.set_ylim(0, 122)
   ax.set_yticks([0, 25, 50, 75, 100])
   ax.set_yticklabels([f"{v}%" for v in (0, 25, 50, 75, 100)])
   xs = sorted(evals["baseline"])
-  ax.set_xticks(xs)
-  ax.set_xticklabels([f"{x:+.0f}°" if x else "0°" for x in xs])
+  ticks = [x for x in xs if x % 30 == 0]
+  ax.set_xticks(ticks)
+  ax.set_xticklabels([f"{x:+.0f}°" if x else "0°" for x in ticks])
   ax.set_xlabel(
       "Angle of the shot from straight on (0° faces the backboard)",
       color=_MUTED, fontsize=11, labelpad=8,
@@ -424,7 +431,7 @@ def plot_angle(results: str) -> None:
       f" ±{100 * _TRAIN_RANDOMIZATION.value:.0f}%"
   )
   if _TRAINED_ON.value:
-    subtitle += f"; policy trained on {_TRAINED_ON.value}"
+    subtitle += f"\nPolicy trained on {_TRAINED_ON.value}"
   _titles(ax, "Make rate by shot angle", subtitle)
   _style(ax)
   ax.legend(frameon=False, loc="center left", fontsize=11, labelcolor=_TEXT)
