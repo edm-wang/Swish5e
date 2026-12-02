@@ -174,7 +174,7 @@ def hoop_base() -> mujoco.MjSpec:
 
   The origin is on the floor below the rim centre, with the same yaw as the
   hoop. It carries the foot of the stand, the padding round the post, and the
-  half court with its seating. All of it is visual.
+  half court. All of it is visual.
   """
   spec = mujoco.MjSpec()
   spec.modelname = "hoop_base"

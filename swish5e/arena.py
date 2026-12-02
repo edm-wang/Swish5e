@@ -1,4 +1,4 @@
-"""Visual dressing for the scene: a half court, boards and seating.
+"""Visual dressing for the scene: a half court and its boards.
 
 Nothing here collides, so it does not change the physics.
 
@@ -36,9 +36,6 @@ _LINE = [0.97, 0.97, 0.95, 1.0]
 _KEY_PAINT = [0.14, 0.30, 0.55, 1.0]
 _BOARD = [0.16, 0.17, 0.18, 1.0]
 _BOARD_TRIM = [0.42, 0.43, 0.45, 1.0]
-_TIER = [0.15, 0.155, 0.165, 1.0]
-_SEATS = ([0.27, 0.28, 0.30, 1.0], [0.32, 0.33, 0.35, 1.0])
-_WALL = [0.07, 0.075, 0.085, 1.0]
 
 
 def add_visual(body, **kwargs):
@@ -78,23 +75,6 @@ def _add_arc(body, name, centre, radius, start, end, z, segments):
         quat=[math.cos(angle / 2), 0.0, 0.0, math.sin(angle / 2)],
         rgba=_LINE,
     )
-
-
-def _add_seating(body, name, lo, hi, axis, tiers=5):
-  """Stepped seating rising along +`axis` from the box footprint `lo`-`hi`."""
-  depth, rise = 0.55, 0.38
-  for k in range(tiers):
-    tier_lo, tier_hi = list(lo), list(hi)
-    tier_lo[axis] = lo[axis] + depth * k
-    tier_hi[axis] = tier_lo[axis] + depth
-    top = 0.45 + rise * k
-    tier_lo[2], tier_hi[2] = 0.0, top
-    add_box(body, f"{name}_tier_{k}", tier_lo, tier_hi, _TIER)
-    # A row of seats on each step, set back from its front edge.
-    seat_lo, seat_hi = list(tier_lo), list(tier_hi)
-    seat_lo[axis] += 0.15
-    seat_lo[2], seat_hi[2] = top, top + 0.16
-    add_box(body, f"{name}_seats_{k}", seat_lo, seat_hi, _SEATS[k % 2])
 
 
 def add_court(spec: mujoco.MjSpec, body) -> None:
@@ -155,8 +135,8 @@ def add_court(spec: mujoco.MjSpec, body) -> None:
   line("three_point_right", meet, -corner, end, -corner)
   line("three_point_left", meet, corner, end, corner)
 
-  # Boards and seating behind the hoop and along one side; the other side is
-  # left open for the camera.
+  # Low boards behind the hoop and along one side; the other side is left
+  # open for the camera.
   back, side = end + _RUN_OFF, w + _RUN_OFF
   boards = (
       ("board_end", [back, -side, 0.0], [back + 0.06, side + 0.06, 0.4]),
@@ -166,16 +146,6 @@ def add_court(spec: mujoco.MjSpec, body) -> None:
     add_box(body, name, lo, hi, _BOARD)
     add_box(body, f"{name}_trim", [lo[0] - 0.002, lo[1] - 0.002, 0.36],
             [hi[0] + 0.002, hi[1] + 0.002, 0.4], _BOARD_TRIM)
-  gap = 0.5
-  _add_seating(body, "stand_end", [back + gap, -side, 0.0],
-               [0.0, side + gap, 0.0], axis=0)
-  _add_seating(body, "stand_side", [far, side + gap, 0.0],
-               [back + gap, 0.0, 0.0], axis=1)
-  depth, height = gap + 5 * 0.55, 5.0
-  add_box(body, "wall_end", [back + depth, -side, 0.0],
-          [back + depth + 0.1, side + depth, height], _WALL)
-  add_box(body, "wall_side", [far, side + depth, 0.0],
-          [back + depth + 0.1, side + depth + 0.1, height], _WALL)
 
 
 def dress(spec: mujoco.MjSpec) -> None:
