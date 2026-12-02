@@ -7,3 +7,5 @@ runs/
 .DS_Store
 # Trained weights kept in the repo for the demo.
 !checkpoints/*.pt
+# Office lock files.
+~$*
