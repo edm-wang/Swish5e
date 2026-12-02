@@ -133,7 +133,7 @@ beyond about 5.5 m and in the corners.
 
 | File | What it is |
 |---|---|
-| `Ball_revised.pptx` | The shared deck (18 slides): our slides 1-11 and 18 rebuilt with less text by `scripts/restyle_deck.py`, your Gazebo slides 12-17 kept, with typos and page numbers fixed |
+| `Ball_revised.pptx` | The shared deck (19 slides): our slides 1-12 and 19 rebuilt with less text by `scripts/restyle_deck.py`, including a new slide 3 on the baseline alone; your Gazebo slides are now 13-18, kept, with typos and page numbers fixed |
 | `slides/` | The title-free figures used on those slides, drawn by `scripts/plot_slides.py` |
 | `video_training_policy.mp4` | 48 courts with the trained policy, camera pulling back (embedded in the deck) |
 | `video_training_exploration.mp4` | The same grid with exploration noise, as at the start of training |
@@ -150,9 +150,9 @@ The figures and clips of the earlier straight-on setting were removed from
 
 About the deck:
 - The videos are not embedded; the deck lives in Google Slides, so insert
-  them there (slides 5 and 10).
-- Slides 12-17 use the earlier `dr20_far` policy; slide 12 now says so.
-- Slide 16 has three sets of numbers (the table, the bars, and the notes)
+  them there (slides 6 and 11).
+- Slides 13-18 use the earlier `dr20_far` policy; slide 13 now says so.
+- Slide 17 has three sets of numbers (the table, the bars, and the notes)
   that do not obviously agree; worth a check.
 - Speaker notes still hold the exact numbers taken off the slides.
 

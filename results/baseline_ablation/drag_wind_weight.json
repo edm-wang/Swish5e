@@ -1,0 +1,10 @@
+{
+  "controller": "baseline",
+  "checkpoint": null,
+  "shots": 2048,
+  "seed": 4000,
+  "make_rate": 0.13623046875,
+  "mean_miss_dist_m": 0.40293413400650024,
+  "median_miss_dist_m": 0.3317796289920807,
+  "mean_release_speed_mps": 6.692992687225342
+}

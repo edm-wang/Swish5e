@@ -2,8 +2,9 @@
 
   uv run --with python-pptx python scripts/restyle_deck.py Ball.pptx out.pptx
 
-Slides 2-11 and 18 (the method and results in MuJoCo) are cleared and laid
-out again from `share/slides/`. Slides 12-17 (the Gazebo transfer) keep their
+A slide on the baseline alone is added as slide 3. Our slides (2-12 and 19 in
+the output) are cleared and laid out again from `share/slides/`. The Gazebo
+slides (13-18 in the output) keep their
 layout; only typos, footers and duplicated notes are fixed there. Speaker
 notes are kept, so the detail taken off the slides is still in the deck.
 """
@@ -15,6 +16,7 @@ from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import PP_PLACEHOLDER
 from pptx.enum.text import MSO_ANCHOR
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches
@@ -115,11 +117,37 @@ def problem(slide) -> None:
   text(slide, LEFT, 1.35, 4.1, 1.5, "5.5%", 88, BLUE, bold=True,
        anchor=MSO_ANCHOR.MIDDLE)
   text(slide, LEFT, 2.95, 4.0, 0.7,
-       "of shots go in when a projectile model plans the throw", 17, INK)
+       "of shots go in when a projectile model plans the throw alone", 17, INK)
   text(slide, LEFT, 4.05, 4.0, 0.8,
        "It ignores air drag, wind, the ball's weight, and motors that lag"
        " the plan. The rim leaves 7 cm of clearance.", 12, MUTED)
   picture(slide, "results/dr20_hard/grid_frame_150.png", 4.85, 1.2, 4.7, 3.7)
+
+
+def baseline_alone(slide) -> None:
+  clear(slide)
+  title(slide, "The baseline works, until the world differs from its model")
+  text(slide, LEFT, 1.0, 5.1, 0.3, "Baseline alone, anywhere on the half court",
+       13, MUTED)
+  picture(slide, FIGURES + "baseline_alone.png", LEFT, 1.3, 5.2, 3.4)
+  text(slide, 5.85, 1.0, 3.7, 0.3, "The same, by distance", 13, MUTED)
+  picture(slide, FIGURES + "baseline_by_distance.png", 5.85, 1.3, 3.7, 3.4)
+  text(slide, LEFT, 4.75, RIGHT - LEFT, 0.35,
+       "It plans once and never looks again, so any error at release is a miss.",
+       14, NAVY, bold=True, align=PP_ALIGN.CENTER)
+  slide.notes_slide.notes_text_frame.text = (
+      "The scripted baseline by itself, 2,048 shots per condition, robot"
+      " anywhere on the half court, rim height 0.9-1.5 m"
+      " (results/baseline_ablation). Ideal (no air, nominal motor gains):"
+      " 75.4%, median miss 5 cm; 100% inside 2 m, 86% at 2-3 m, 61-74% beyond"
+      " 3 m. Motor gains randomized by +-10%: 13.4%; by +-20%: 7.1%, median"
+      " miss 71 cm. Air drag only: 14.1%; 89% inside 2 m and 0% beyond,"
+      " because every longer shot lands short. Drag plus wind up to 3 m/s:"
+      " 14.4%. Drag, wind and ball weight +-30%: 13.6%. Everything together:"
+      " 5.9% (5.5% on the evaluation seed used elsewhere in the deck). In the"
+      " first experiment, straight-on shots from 1.5-2.5 m, the baseline made"
+      " 96% with exact motors and 18% with gains off by up to 20%."
+  )
 
 
 def method(slide) -> None:
@@ -294,32 +322,41 @@ def fix_footer_number(slide, number: int) -> None:
 def main() -> None:
   source, output = sys.argv[1], sys.argv[2]
   deck = Presentation(source)
+  # A new slide 3, on the baseline alone; everything after it moves down one.
+  layout = next(l for l in deck.slide_layouts if l.name == "CONTENT")
+  added = deck.slides.add_slide(layout)
+  for shape in list(added.placeholders):
+    if shape.placeholder_format.type != PP_PLACEHOLDER.SLIDE_NUMBER:
+      shape._element.getparent().remove(shape._element)  # pylint: disable=protected-access
+  order = deck.slides._sldIdLst  # pylint: disable=protected-access
+  entry = order[-1]
+  order.remove(entry)
+  order.insert(2, entry)
   slides = list(deck.slides)
   builders = {
-      2: problem, 3: method, 4: variations, 5: training, 6: result,
-      7: court_map, 8: by_distance, 9: by_angle, 10: side_by_side, 11: demo,
-      18: limits,
+      2: problem, 3: baseline_alone, 4: method, 5: variations, 6: training,
+      7: result, 8: court_map, 9: by_distance, 10: by_angle, 11: side_by_side,
+      12: demo, 19: limits,
   }
   for number, build in builders.items():
     build(slides[number - 1])
 
   # The Gazebo section: typos, page numbers, and which policy it tests.
-  for number in range(12, 18):
+  for number in range(13, 19):
     fix_footer_number(slides[number - 1], number)
-  text(slides[11], 4.5, 0.47, 5.05, 0.3,
+  text(slides[12], 4.5, 0.47, 5.05, 0.3,
        "Tested with the earlier policy: straight-on shots, 1.5 to 3.6 m, no wind",
        11, MUTED, align=PP_ALIGN.RIGHT)
   fixes = (
-      (13, "2.4 cm off on,", "2.4 cm off,"),
-      (16, "Gazebo Menagerie interias", "Gazebo, Menagerie inertias"),
-      (16, "interias", "inertias"),
+      (14, "2.4 cm off on,", "2.4 cm off,"),
+      (17, "interias", "inertias"),
   )
   for number, old, new in fixes:
     print(f"slide {number}: {replace_text(slides[number - 1], old, new)} x {old!r}")
-  # Slides 15 and 17 carry copies of the notes of slides 12 and 16.
-  for number in (15, 17):
+  # Slides 16 and 18 carry copies of the notes of slides 13 and 17.
+  for number in (16, 18):
     slides[number - 1].notes_slide.notes_text_frame.text = ""
-  slides[17].notes_slide.notes_text_frame.text = (
+  slides[18].notes_slide.notes_text_frame.text = (
       "Joint speeds: about 4.7 rad/s at free-throw distance and about 6 rad/s"
       " at three-point distance in the earlier runs, against a real UR5e"
       " limit of about 3.1 rad/s."

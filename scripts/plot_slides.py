@@ -27,6 +27,7 @@ import plot_variations  # pylint: disable=g-import-not-at-top
 from swish5e import arena
 
 RESULTS = "results/dr20_hard"
+ABLATION = "results/baseline_ablation"
 OUTPUT = "share/slides"
 BASELINE_RATE = 5.5  # Percent, from results/dr20_hard/eval_baseline.json.
 
@@ -232,7 +233,67 @@ def method() -> None:
   _save(fig, "method.png")
 
 
+def _ablation(name: str):
+  return np.load(os.path.join(ABLATION, name + ".npz"))
+
+
+def baseline_alone() -> None:
+  """The baseline by itself as each unmodelled effect is switched on."""
+  rows = (
+      ("ideal", "Ideal: no air, exact motors"),
+      ("gains10", "Motor gains off by up to 10%"),
+      ("gains20", "Motor gains off by up to 20%"),
+      ("drag", "Air drag"),
+      ("drag_wind", "Air drag and wind"),
+      ("everything", "All of them together"),
+  )
+  rates = [100 * _ablation(name)["scored"].mean() for name, _ in rows]
+  fig, ax = plt.subplots(figsize=(4.6, 4.6), dpi=220)
+  ys = np.arange(len(rows))[::-1]
+  ax.barh(ys, [100] * len(rows), color="#f1f1f1", height=0.62)
+  bar_colors = [NAVY] + [BLUE] * (len(rows) - 1)
+  ax.barh(ys, rates, color=bar_colors, height=0.62)
+  for y, rate, (_, label) in zip(ys, rates, rows):
+    ax.text(-4, y, label, ha="right", va="center", color=TEXT, fontsize=17)
+    ax.text(rate + 2.5, y, f"{rate:.0f}%", ha="left", va="center",
+            color=TEXT, fontsize=20, fontweight="bold")
+  ax.set_xlim(0, 100)
+  ax.axis("off")
+  _save(fig, "baseline_alone.png")
+
+
+def baseline_by_distance() -> None:
+  """The baseline's make rate by distance, in three conditions."""
+  edges = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.5])
+  centres = (edges[:-1] + edges[1:]) / 2
+  fig, ax = plt.subplots(figsize=(5.4, 4.6), dpi=220)
+  for name, label, color, height in (
+      ("ideal", "ideal", NAVY, None),
+      ("gains20", "motor gains ±20%", BLUE, 21),
+      ("drag", "air drag", ORANGE, None),
+  ):
+    data = _ablation(name)
+    distance = np.hypot(data["court_x"], data["court_y"])
+    rates = [
+        100 * data["scored"][(distance >= lo) & (distance < hi)].mean()
+        for lo, hi in zip(edges, edges[1:])
+    ]
+    ax.plot(centres, rates, color=color, linewidth=3.5, marker="o",
+            markersize=9, markeredgecolor="white", markeredgewidth=2,
+            clip_on=False)
+    x = {"ideal": 5.3, "gains20": 5.3, "drag": 2.15}[name]
+    y = {"ideal": 75, "gains20": 14, "drag": 50}[name]
+    ax.text(x, y, label, color=color, fontsize=15, fontweight="bold",
+            ha="center" if name != "drag" else "left", va="center")
+  _percent_axis(ax)
+  ax.set_xlabel("distance to the rim (m)", color=MUTED, fontsize=14, labelpad=6)
+  ax.set_ylabel("shots made", color=MUTED, fontsize=14)
+  _save(fig, "baseline_by_distance.png")
+
+
 def main() -> None:
+  baseline_alone()
+  baseline_by_distance()
   training_curve()
   by_distance()
   by_angle()

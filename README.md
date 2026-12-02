@@ -36,7 +36,7 @@ Correcting for those is what the policy has to learn.
 |---|---|
 | `swish5e/robots/ur5e/` | UR5e from Menagerie with a ball cradle; joint names and poses |
 | `swish5e/objects.py` | Ball, hoop with net and stand, and the key on the floor |
-| `swish5e/arena.py` | Court, lines and boards (visual only) |
+| `swish5e/arena.py` | Court, lines, boards and seating (visual only) |
 | `swish5e/baseline/` | Projectile motion, throw planning, nominal swing trajectory |
 | `swish5e/tasks/shot/` | The task: throw device, observations and rewards, reset, config |
 | `swish5e/rl/registry.py` | Registers `UR5eShot` with Playground; PPO settings |
@@ -126,6 +126,26 @@ observe the motor gains.
 The rows by distance and by angle are 1024 shots each, at unseen positions.
 The court is drawn at the scale of the mini hoop (0.48 of FIBA size), which
 puts the free-throw line 2.03 m and the three-point line 3.24 m from the rim.
+
+### The baseline alone
+
+The baseline by itself, 2048 shots per row, robot anywhere on the half court
+(`results/baseline_ablation/`, produced by `slurm/baseline_ablation.sh`):
+
+| Condition | Make rate | Median miss |
+|---|---|---|
+| Ideal: no air, nominal motor gains | 75.4% | 0.05 m |
+| Motor gains ±10% | 13.4% | |
+| Motor gains ±20% | 7.1% | 0.71 m |
+| Air drag | 14.1% | 0.31 m |
+| Air drag and wind up to 3 m/s | 14.4% | 0.33 m |
+| Air drag, wind and ball weight ±30% | 13.6% | |
+| Everything together | 5.9% | 0.68 m |
+
+In ideal conditions it makes every shot inside 2 m and 61 to 74% beyond 3 m.
+With air drag it still makes 89% inside 2 m and none beyond, because every
+longer shot lands short. It plans once and has no feedback, so it cannot
+react to any of these.
 
 ![What varies from shot to shot](share/02_training_variations.png)
 
