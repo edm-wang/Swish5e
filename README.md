@@ -108,6 +108,23 @@ its fitted speed gain the baseline makes 0% even at nominal gains, landing
 about 0.17 m short. Figures, the evaluation files and a side-by-side clip are
 in `results/dr20_v2/`; `results/dr20_v1/` holds the first, 500-iteration run.
 
+![Make rate at each step](results/dr20_v2/summary.png)
+
+![One shot at the same hoop: baseline and policy](results/dr20_v2/shot_strobe.png)
+
+Figures in `results/dr20_v2/`:
+
+| File | Shows | Drawn by |
+|---|---|---|
+| `summary.png` | Make rate at each step of the argument | `scripts/plot_results.py` |
+| `robustness.png` | Make rate against gain randomization | `scripts/plot_results.py` |
+| `miss_distance.png` | Mean miss distance against gain randomization | `scripts/plot_results.py` |
+| `training_curve.png` | Make rate over PPO iterations | `scripts/plot_results.py` |
+| `training_length.png` | The 500- and 1500-iteration runs together | `scripts/plot_results.py --compare=results/dr20_v1` |
+| `shot_strobe.png` | Ball flight for one shot, both controllers | `scripts/strobe_figure.py` |
+
+`docs/method.png` is the control diagram, drawn by `scripts/plot_method.py`.
+
 To reproduce on Babel:
 
 ```bash
