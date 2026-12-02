@@ -18,10 +18,12 @@ from mujoco_playground._src.rl.rsl_rl import checkpoint as checkpoint_lib
 from mujoco_playground._src.rl.rsl_rl import vecenv_wrapper
 from reaf.simulation import torch as reaf_torch
 from rsl_rl import runners
+import numpy as np
 import tensordict
 import torch
 
 from swish5e.rl import registry
+from swish5e.robots.ur5e import constant
 
 _NWORLD = flags.DEFINE_integer("nworld", 8, "Number of shots, one per world.")
 _DEVICE = flags.DEFINE_string("device", "cpu", "Torch device, e.g. cpu or cuda:0.")
@@ -36,6 +38,10 @@ _ENV_OVERRIDES = flags.DEFINE_string(
     "env_overrides", None, "JSON dict of arguments for the environment config."
 )
 _OUTPUT = flags.DEFINE_string("output", None, "Write the results here as JSON.")
+_SHOTS_OUTPUT = flags.DEFINE_string(
+    "shots_output", None,
+    "Write every shot's conditions and result here as an .npz file.",
+)
 
 
 def main(argv):
@@ -70,6 +76,23 @@ def main(argv):
   throw = layer.get_device("throw")
   torch.manual_seed(_SEED.value)
   timestep = env.reset()
+  # Each shot's conditions, read before any world is reset for its next shot.
+  data = layer.sim.data
+  hoop = data.mocap_pos[:, throw._mocap_id].clone()
+  quat = data.mocap_quat[:, throw._mocap_id]
+  yaw = 2.0 * torch.atan2(quat[:, 3], quat[:, 0])
+  base = torch.as_tensor(constant.BASE_POS, device=hoop.device, dtype=hoop.dtype)
+  offset = (base - hoop)[:, :2]
+  conditions = {
+      # The robot's spot in the court's frame (see arena.py): the court runs
+      # along -x from the rim, and y is across it.
+      "court_x": torch.cos(yaw) * offset[:, 0] + torch.sin(yaw) * offset[:, 1],
+      "court_y": -torch.sin(yaw) * offset[:, 0] + torch.cos(yaw) * offset[:, 1],
+      "rim_height": hoop[:, 2],
+      "wind_x": throw._wind[:, 0].clone(),
+      "wind_y": throw._wind[:, 1].clone(),
+      "drag": throw._drag.clone(),
+  }
   decided = torch.zeros(nworld, dtype=torch.bool, device=env.xpu_device)
   results = {
       key: torch.zeros(nworld, device=env.xpu_device)
@@ -107,6 +130,11 @@ def main(argv):
   print(f"make rate:          {100 * summary['make_rate']:.1f}%")
   print(f"mean miss distance: {summary['mean_miss_dist_m']:.3f} m")
   print(f"mean release speed: {summary['mean_release_speed_mps']:.2f} m/s")
+  if _SHOTS_OUTPUT.value:
+    np.savez(
+        _SHOTS_OUTPUT.value,
+        **{k: v.cpu().numpy() for k, v in (conditions | results).items()},
+    )
   if _OUTPUT.value:
     with open(_OUTPUT.value, "w") as f:
       json.dump(summary, f, indent=2)
