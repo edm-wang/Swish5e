@@ -25,6 +25,9 @@ class ShotResetter(environment.EnvironmentReset):
       approach_range: tuple[float, float] = (0.0, 0.0),
       half_court: bool = False,
       min_distance: float = 1.0,
+      drag: float = 0.0,
+      wind_speed: float = 0.0,
+      ball_weight_variation: float = 0.0,
   ):
     """Initializes the resetter.
 
@@ -43,6 +46,12 @@ class ShotResetter(environment.EnvironmentReset):
         halfway line and between the sidelines. Replaces `distance_range` and
         `approach_range`.
       min_distance: Closest the robot stands to the rim on the half court.
+      drag: Air drag on the nominal ball, in 1/m. Zero is a vacuum.
+      wind_speed: Each shot has a horizontal wind in a random direction with
+        a speed up to this, in m/s. Needs `drag` to have any effect.
+      ball_weight_variation: Each shot's ball weighs the nominal weight times
+        a factor in [1 - x, 1 + x]. A lighter ball is slowed more by the air;
+        the ball's size and its bounce are unchanged.
     """
     self._base_pos = base_pos
     self._distance_range = distance_range
@@ -54,6 +63,9 @@ class ShotResetter(environment.EnvironmentReset):
     self._approach_range = approach_range
     self._half_court = half_court
     self._min_distance = min_distance
+    self._drag = drag
+    self._wind_speed = wind_speed
+    self._ball_weight_variation = ball_weight_variation
     self._model = throw_model.ur5e_throw_model()
 
   def on_reset(self, config: Any, env_mask: torch.Tensor) -> None:
@@ -103,6 +115,20 @@ class ShotResetter(environment.EnvironmentReset):
     release_vel = release_vel * self._speed_scale
     release_pose = torch.tensor(self._model.release_pose, device=device)
     throw = self._env.device_layer.get_device("throw")
+    wind_speed = sample(0.0, self._wind_speed)
+    wind_heading = sample(-math.pi, math.pi)
+    wind = torch.stack(
+        [
+            wind_speed * torch.cos(wind_heading),
+            wind_speed * torch.sin(wind_heading),
+            torch.zeros_like(wind_speed),
+        ],
+        dim=-1,
+    )
+    weight = sample(
+        1.0 - self._ball_weight_variation, 1.0 + self._ball_weight_variation
+    )
+    throw.set_air(env_mask, wind, self._drag / weight)
     throw.set_plan(
         env_mask, pan, release_pose.expand(nworld, -1), release_vel
     )

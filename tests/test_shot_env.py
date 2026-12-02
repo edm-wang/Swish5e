@@ -115,3 +115,27 @@ def test_half_court_puts_the_robot_in_front_of_the_rim():
     assert 1.0 - 1e-4 <= distance < 7.0
     # In front of the rim: within 90 degrees of straight on.
     assert float(observation[-1]) >= -1e-4
+
+
+def test_air_slows_the_ball_and_is_observed():
+  def landing(air):
+    cfg = task.ur5e_shot_env(
+        gain_randomization=0.0, distance_range=(3.0, 3.0), air=air
+    )
+    cfg.sim.nworld = 1
+    cfg.sim.xpu_device = "cpu"
+    cfg.sim.impl = "cpp"
+    built = flat_scene.build_env(cfg)
+    torch.manual_seed(0)
+    observation = built.reset().observation["policy"]
+    throw = built.device_layer.get_device("throw")
+    _run_until_done(built)
+    return observation, bool(throw._scored), float(throw._miss_dist)
+
+  observation, scored, _ = landing(air=False)
+  assert observation.shape == (1, 21) and scored
+  observation, scored, miss = landing(air=True)
+  assert observation.shape == (1, 25)
+  # No wind, nominal ball: the last four terms are zero wind and unit drag.
+  assert torch.allclose(observation[0, -4:], torch.tensor([0.0, 0.0, 0.0, 1.0]))
+  assert not scored and miss > 0.05

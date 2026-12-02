@@ -16,6 +16,9 @@ SEED=${SEED:-2000}
 RANDOMIZATION=${RANDOMIZATION:-0.2}
 DISTANCE=${DISTANCE:-"[1.5, 3.6]"}
 MAX_ANGLE=${MAX_ANGLE:-60}
+# More environment arguments for every evaluation, as JSON members ending in
+# a comma, for example EXTRA='"air": true, "wind_speed": 3.0,'.
+EXTRA=${EXTRA:-}
 ANGLES=${ANGLES:-"-60 -45 -30 -15 0 15 30 45 60"}
 DISTANCES=${DISTANCES:-"1.5 2.03 2.5 3.0 3.24 3.6"}
 mkdir -p "$OUT"
@@ -34,10 +37,10 @@ evaluate() {  # <file tag> <env overrides>
 }
 
 for a in $ANGLES; do
-  evaluate "a$a" "{\"gain_randomization\": $RANDOMIZATION, \"distance_range\": $DISTANCE, \"approach_range\": [$a, $a]}"
+  evaluate "a$a" "{$EXTRA \"gain_randomization\": $RANDOMIZATION, \"distance_range\": $DISTANCE, \"approach_range\": [$a, $a]}"
 done
 for d in $DISTANCES; do
-  evaluate "d$d" "{\"gain_randomization\": $RANDOMIZATION, \"distance_range\": [$d, $d], \"approach_range\": [-$MAX_ANGLE, $MAX_ANGLE]}"
+  evaluate "d$d" "{$EXTRA \"gain_randomization\": $RANDOMIZATION, \"distance_range\": [$d, $d], \"approach_range\": [-$MAX_ANGLE, $MAX_ANGLE]}"
 done
 python scripts/plot_results.py --results="$OUT" --distances_only \
   --train_randomization="$RANDOMIZATION" --trained_on="$TRAINED_ON"

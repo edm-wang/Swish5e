@@ -59,6 +59,9 @@ class ThrowDevice(device_base.Device):
       rim plane, or its closest approach if it never did.
     `<name>/release_speed`: Ball speed at release.
     `<name>/residual`: (num_active,) the last residual command.
+    `<name>/wind`: (3,) wind velocity for this shot.
+    `<name>/drag`: Air drag on the ball for this shot, in 1/m: the drag
+      deceleration is this times the squared speed through the air.
   """
 
   def __init__(
@@ -157,6 +160,9 @@ class ThrowDevice(device_base.Device):
     self._miss_dist = zeros()
     self._closest = zeros()
     self._release_speed = zeros()
+    # Air: zero until the resetter calls set_air, which leaves a vacuum.
+    self._wind = zeros(3)
+    self._drag = zeros()
 
   # ---------------------------------------------------------------------------
   # Reset
@@ -201,6 +207,16 @@ class ThrowDevice(device_base.Device):
     _write_columns(data.qpos, self._qpos_ids, env_mask, target)
     _write_columns(data.qvel, self._qvel_ids, env_mask, torch.zeros_like(target))
     _write_columns(data.ctrl, self._ctrl_ids, env_mask, target)
+
+  def set_air(
+      self,
+      env_mask: torch.Tensor | None,
+      wind: torch.Tensor,
+      drag: torch.Tensor,
+  ) -> None:
+    """Sets the wind velocity and the ball's drag (1/m) for the next shot."""
+    _masked(self._wind, env_mask, wind)
+    _masked(self._drag, env_mask, drag)
 
   def on_begin_stepping(
       self,
@@ -253,6 +269,16 @@ class ThrowDevice(device_base.Device):
     )
     self._released |= releasing
 
+    # Air drag on the free ball: quadratic in its speed through the air.
+    ball_vel = data.qvel[:, self._ball_qvel : self._ball_qvel + 3]
+    through_air = ball_vel - self._wind.to(ball_vel.dtype)
+    speed = torch.linalg.norm(through_air, dim=-1, keepdim=True)
+    push = -self._drag.unsqueeze(-1).to(ball_vel.dtype) * speed * through_air
+    free = (self._released & ~releasing).unsqueeze(-1)
+    data.qvel[:, self._ball_qvel : self._ball_qvel + 3] = torch.where(
+        free, ball_vel + push * self._dt, ball_vel
+    )
+
     # Follow the ball until the shot is decided.
     ball = data.qpos[:, self._ball_qpos : self._ball_qpos + 3]
     rim = data.mocap_pos[:, self._mocap_id]
@@ -297,6 +323,8 @@ class ThrowDevice(device_base.Device):
     spec[f"{self._name}/residual"] = specs.Array(
         shape=(self._num_active,), dtype=np.float32
     )
+    spec[f"{self._name}/wind"] = specs.Array(shape=(3,), dtype=np.float32)
+    spec[f"{self._name}/drag"] = scalar
     return spec
 
   def get_measurements(
@@ -314,6 +342,8 @@ class ThrowDevice(device_base.Device):
     }
     result = {f"{self._name}/{k}": v.unsqueeze(-1) for k, v in values.items()}
     result[f"{self._name}/residual"] = self._residual
+    result[f"{self._name}/wind"] = self._wind
+    result[f"{self._name}/drag"] = self._drag.unsqueeze(-1)
     return result
 
   # ---------------------------------------------------------------------------

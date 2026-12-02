@@ -34,6 +34,11 @@ LAUNCH_ANGLE = math.radians(50.0)
 # nominal swing. This gain removes that error at nominal actuator gains (32/32
 # makes in scripts/calibrate_baseline.py).
 CALIBRATED_SPEED_SCALE = 1.04
+# Air drag on the ball, in 1/m: half the air density (1.2 kg/m^3) times the
+# drag coefficient of a sphere (0.47) times its frontal area, over its mass.
+BALL_DRAG = (
+    0.5 * 1.2 * 0.47 * math.pi * objects.BALL_RADIUS**2 / objects.BALL_MASS
+)
 
 
 def _base_scene() -> mujoco.MjSpec:
@@ -63,6 +68,10 @@ def ur5e_shot_env(
     distance_range: tuple[float, float] = (1.5, 2.5),
     approach_range: tuple[float, float] | None = None,
     half_court: bool = False,
+    air: bool = False,
+    wind_speed: float = 0.0,
+    ball_weight_variation: float = 0.0,
+    residual_scale: float = RESIDUAL_SCALE,
 ) -> config.Environment:
   """UR5e shot environment configuration.
 
@@ -84,6 +93,16 @@ def ur5e_shot_env(
       rim (1 m to about 7 m away, up to 90 degrees off straight on). Replaces
       the two ranges above unless `approach_range` is also given, which then
       sets fixed test conditions for a policy trained on the half court.
+    air: Slow the ball with air drag, which the baseline's projectile model
+      leaves out. With it on, the policy also observes the wind and the
+      ball's drag, as if from a wind gauge and a scale.
+    wind_speed: Each shot has a horizontal wind in a random direction, up to
+      this speed in m/s. Needs `air`.
+    ball_weight_variation: Each shot's ball weighs the nominal weight times a
+      factor in [1 - x, 1 + x], which changes how much the air slows it.
+      Needs `air`.
+    residual_scale: Largest joint offset the policy can add to the scripted
+      swing, in radians.
 
   Returns:
     The environment config.
@@ -153,6 +172,11 @@ def ur5e_shot_env(
         quat_key="hoop/mocap_quat",
         base_pos=constant.BASE_POS,
     ).configure(output_shape=(2,))
+  if air:
+    policy_obs["wind"] = config.Obs("throw/wind").configure(output_shape=(3,))
+    policy_obs["drag"] = config.Obs("throw/drag").configure(
+        output_shape=(1,), scale=1.0 / BALL_DRAG
+    )
   critic_obs = dict(policy_obs)
   critic_obs["ball_to_hoop"] = config.Obs(
       mdp.obs_relative, key="ball/xpos", hoop_key="hoop/mocap_pos"
@@ -207,8 +231,8 @@ def ur5e_shot_env(
           "residual": config.Component(
               processors.TransformActions,
               output_key="throw/residual",
-              scale=RESIDUAL_SCALE,
-              clip=(-RESIDUAL_SCALE, RESIDUAL_SCALE),
+              scale=residual_scale,
+              clip=(-residual_scale, residual_scale),
           ),
       },
       rewards=rewards,
@@ -231,6 +255,9 @@ def ur5e_shot_env(
           speed_scale=speed_scale,
           approach_range=reset.degrees(*(approach_range or (0.0, 0.0))),
           half_court=half_court and approach_range is None,
+          drag=BALL_DRAG if air else 0.0,
+          wind_speed=wind_speed,
+          ball_weight_variation=ball_weight_variation,
       ),
   }
   if gain_randomization > 0:
