@@ -133,17 +133,22 @@ beyond about 5.5 m and in the corners.
 
 | File | What it is |
 |---|---|
-| `Swish5e_results_draft.pptx` | Draft deck, 14 slides, speaker notes with the exact numbers |
-| `video_training_grid_policy.mp4` | 48 courts with the trained policy, camera pulling back (embedded in the deck) |
-| `video_training_grid.mp4` | The same grid with exploration noise, as at the start of training |
-| `video_hard_shots.mp4` | Baseline and policy side by side on six hard-setting shots (embedded in the deck) |
-| `09` to `13` figures | Hard setting: by angle, by distance, what varies, court map, training curve |
-| `01` to `08` figures and the other three videos | Method diagram and the earlier straight-on results |
+| `Swish5e_results_draft.pptx` | Draft deck, 13 slides, speaker notes with the exact numbers |
+| `video_training_policy.mp4` | 48 courts with the trained policy, camera pulling back (embedded in the deck) |
+| `video_training_exploration.mp4` | The same grid with exploration noise, as at the start of training |
+| `video_baseline_vs_policy.mp4` | Baseline and policy side by side on six shots (embedded in the deck) |
+| `01_method.png` | Control diagram |
+| `02_training_variations.png` | What varies from shot to shot |
+| `03_training_curve.png` | Make rate over training |
+| `04_court_map.png` | Make rate by where the robot stands |
+| `05_make_rate_by_distance.png`, `06_make_rate_by_angle.png` | Make rate by distance and by angle |
+
+The figures and clips of the earlier straight-on setting were removed from
+`share/` on 2 December; their data and figures are still in `results/dr20_v1`,
+`results/dr20_v2` and `results/dr20_far`.
 
 About the deck:
 - Two videos are embedded (training grid, side-by-side shots). Click to play.
-- The method diagram still says the correction is ±0.3 rad; the hard run
-  used ±0.5 rad.
 - It was previewed through Quick Look, not PowerPoint, so check fonts and
   spacing.
 - It is rebuilt by `scripts/build_deck.js` (needs `npm install pptxgenjs`);

@@ -135,10 +135,8 @@ if (want(2)) {
     "The rim leaves about 7 cm of clearance, so a small error at release is a miss.",
   ], 0.6, 1.6, 6.3, 3.6);
   stat(slide, "5.5%", "baseline make rate once those effects are on", 0.6, 4.85, 3.0, BLUE);
-  if (have("share/08_one_shot_ball_flight.png")) {
-    fit(slide, R("share/08_one_shot_ball_flight.png"), 7.2, 1.5, 5.6, 4.6);
-    caption(slide, "One shot, ball positions overlaid: baseline (left) and policy (right), from the earlier straight-on setting.", 7.2, 6.2, 5.6);
-  }
+  fit(slide, R("results/dr20_hard/grid_frame_150.png"), 7.2, 1.6, 5.6, 3.3);
+  caption(slide, "The scene: a UR5e on a pedestal, a mini hoop on a stand, and a half court at the hoop's scale.", 7.2, 5.0, 5.6);
 }
 
 // 3. Method -------------------------------------------------------------
@@ -168,8 +166,8 @@ if (want(4)) {
 
 // 5. Training at scale --------------------------------------------------
 if (want(5)) {
-  const slide = content("Training: 4,096 robots shooting in parallel", "The embedded video is share/video_training_grid_policy.mp4 (trained policy). share/video_training_grid.mp4 is the same grid with exploration noise, which is what the start of training looks like. 3,000 PPO iterations x 4,096 environments x 32 steps = about 393 million control steps, roughly 70 minutes on one GPU.");
-  video(slide, R("share/video_training_grid_policy.mp4"), R("results/dr20_hard/grid_frame_150.png"), 0.6, 1.45, 8.3, 4.7);
+  const slide = content("Training: 4,096 robots shooting in parallel", "The embedded video is share/video_training_policy.mp4 (trained policy). share/video_training_exploration.mp4 is the same grid with exploration noise, which is what the start of training looks like. 3,000 PPO iterations x 4,096 environments x 32 steps = about 393 million control steps, roughly 70 minutes on one GPU.");
+  video(slide, R("share/video_training_policy.mp4"), R("results/dr20_hard/grid_frame_150.png"), 0.6, 1.45, 8.3, 4.7);
   caption(slide, "Video (click to play): each court is one environment, shown with the trained policy.", 0.6, 6.25, 8.3);
   stat(slide, "4,096", "environments in parallel", 9.3, 1.45, 3.4, NAVY);
   stat(slide, "~70 min", "3,000 iterations on one GPU", 9.3, 3.7, 3.4, NAVY);
@@ -177,7 +175,7 @@ if (want(5)) {
 
 // 6. Headline -----------------------------------------------------------
 if (want(6)) {
-  const slide = content("Result: from 5.5% to 93.7% on the hardest setting", "results/dr20_hard: 2,048 shots drawn from the training distribution with a held-out seed. Half court, air drag, wind up to 3 m/s, ball weight +-30%, motor gains +-20%, rim height 0.9-1.5 m. One training seed.");
+  const slide = content("Result: from 5.5% to 93.7%", "results/dr20_hard: 2,048 shots drawn from the training distribution with a held-out seed. Half court, air drag, wind up to 3 m/s, ball weight +-30%, motor gains +-20%, rim height 0.9-1.5 m. One training seed.");
   stat(slide, "5.5%", "calibrated physics baseline", 0.6, 1.6, 3.6, BLUE);
   stat(slide, "93.7%", "baseline + residual PPO", 0.6, 3.9, 3.6, ORANGE);
   if (have("results/dr20_hard/training_curve.png")) {
@@ -197,7 +195,7 @@ if (want(7) && have("results/dr20_hard/court_map.png")) {
 // 8. Distance -----------------------------------------------------------
 if (want(8)) {
   const slide = content("By distance: strong to 5 m, falling off toward the halfway line", "1,024 shots per point, shot angle random within +-75 degrees. Policy: 98% at 1.5 m, 99% at the free-throw line (2.03 m), 98% at the three-point line (3.24 m), 93% at 4.75 m, 85% at 5.5 m, 74% at 6.25 m, 58% at 7 m. Baseline: 12% at 1.5 m down to 1% at 7 m.");
-  fit(slide, R("share/10_hard_make_rate_by_distance.png"), 0.6, 1.4, 8.6, 5.5);
+  fit(slide, R("share/05_make_rate_by_distance.png"), 0.6, 1.4, 8.6, 5.5);
   bullets(slide, [
     "Free throw (2.03 m): 99%.",
     "Three-point line (3.24 m): 98%.",
@@ -209,7 +207,7 @@ if (want(8)) {
 // 9. Angle --------------------------------------------------------------
 if (want(9)) {
   const slide = content("By angle: flat out to 60°, harder from the corners", "1,024 shots per point, distance random from 1.5 to 6 m. Policy: 96% straight on, 95% at +-45, 92-94% at +-60, 88-90% at +-75, 78-85% at +-90 degrees (level with the backboard). Baseline about 4% at every angle.");
-  fit(slide, R("share/09_hard_make_rate_by_angle.png"), 0.6, 1.4, 8.6, 5.5);
+  fit(slide, R("share/06_make_rate_by_angle.png"), 0.6, 1.4, 8.6, 5.5);
   bullets(slide, [
     "Straight on: 96%.",
     "±60°: 92 to 94%.",
@@ -220,8 +218,8 @@ if (want(9)) {
 
 // 10. Shot clip -----------------------------------------------------------
 if (want(10) && have("results/dr20_hard/shots_frame.png")) {
-  const slide = content("Side by side: the same shots, baseline and policy", "The embedded video is share/video_hard_shots.mp4. Same hoop positions, wind and gains for both controllers.");
-  video(slide, R("share/video_hard_shots.mp4"), R("results/dr20_hard/shots_frame.png"), 0.6, 1.45, 12.1, 4.9);
+  const slide = content("Side by side: the same shots, baseline and policy", "The embedded video is share/video_baseline_vs_policy.mp4. Same hoop positions, wind and gains for both controllers.");
+  video(slide, R("share/video_baseline_vs_policy.mp4"), R("results/dr20_hard/shots_frame.png"), 0.6, 1.45, 12.1, 4.9);
   caption(slide, "Video (click to play): six shots, each under identical conditions for both controllers. Baseline 0 of 6, policy 5 of 6.", 0.6, 6.45, 12);
 }
 
@@ -238,18 +236,6 @@ if (want(14)) {
     "The terminal shows the conditions and make or miss for each.",
     "Weights are in the repo: checkpoints/dr20_hard.pt.",
   ], 0.6, 3.2, 12.1, 3.5, 18);
-}
-
-// 11. Earlier setting ------------------------------------------------------
-if (want(11)) {
-  const slide = content("The first experiment: motor gains alone break the baseline", "Earlier, easier setting (results/dr20_v2): straight-on shots from 1.5-2.5 m, no air. Baseline 96.2 / 31.0 / 17.8 / 11.5% and policy 100.0 / 100.0 / 99.2 / 90.1% at gain randomization none / +-10 / +-20 / +-30%. Policy trained at +-20%. 1,024 shots per point.");
-  fit(slide, R("share/03_robustness_to_gains.png"), 0.6, 1.4, 8.6, 5.5);
-  bullets(slide, [
-    "Straight-on shots, 1.5 to 2.5 m, no air.",
-    "With exact gains the baseline makes 96%.",
-    "At ±20% gains it drops to 18%; the policy holds 99%.",
-    "This is why the harder setting was needed: the task was too easy for the policy.",
-  ], 9.5, 1.9, 3.4, 4.5, 16);
 }
 
 // 12. Limitations -----------------------------------------------------------
@@ -279,12 +265,15 @@ if (want(13)) {
   const slide = content("For Eric: what is in share/", "Working slide, delete before presenting.");
   const rows = [
     ["File", "What it is"],
-    ["video_training_grid.mp4", "48 courts with exploration noise, camera pulling back"],
-    ["video_training_grid_policy.mp4", "Same grid with the trained hard-setting policy"],
-    ["video_hard_shots.mp4", "Baseline and policy side by side, hard setting (if present)"],
-    ["video_free_throws.mp4, video_three_pointers.mp4, video_mixed_distances.mp4", "Earlier straight-on setting, baseline and policy side by side"],
-    ["09 to 13 figures", "Hard setting: by angle, by distance, variations, court map, training curve"],
-    ["01 to 08 figures", "Method diagram and the earlier straight-on results"],
+    ["video_training_policy.mp4", "48 courts with the trained policy, camera pulling back (embedded)"],
+    ["video_training_exploration.mp4", "Same grid with exploration noise, as at the start of training"],
+    ["video_baseline_vs_policy.mp4", "Baseline and policy side by side on six shots (embedded)"],
+    ["01_method.png", "Control diagram"],
+    ["02_training_variations.png", "What varies from shot to shot"],
+    ["03_training_curve.png", "Make rate over training"],
+    ["04_court_map.png", "Make rate by where the robot stands"],
+    ["05, 06", "Make rate by distance and by angle"],
+    ["checkpoints/dr20_hard.pt, scripts/demo.py", "Weights and the live demo (see HANDOFF.md)"],
   ];
   slide.addTable(
     rows.map((r, i) => r.map((t) => ({

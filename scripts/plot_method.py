@@ -13,6 +13,9 @@ from matplotlib import patches
 
 from swish5e.tasks.shot import task
 
+_RESIDUAL = flags.DEFINE_float(
+    "residual_scale", 0.5, "Largest joint offset of the policy, in radians."
+)
 _OUTPUT = flags.DEFINE_string("output", "docs/method.png", "Output png.")
 
 _TEXT = "#191919"
@@ -55,7 +58,7 @@ def main(argv):
   width = 1.6
   baseline = [
       (0.9, "Hoop position"),
-      (2.9, f"Projectile model\nrelease speed\nat {angle}°"),
+      (2.9, f"Projectile model\n(no air): release\nspeed at {angle}°"),
       (4.9, "Arm Jacobian\njoint velocities\nat release"),
       (6.9, f"Scripted swing\n{task.HOLD_TIME} s hold,\n{task.SWING_TIME} s swing"),
   ]
@@ -82,7 +85,7 @@ def main(argv):
   policy_width = 2.6
   _box(
       ax, sum_x, _POLICY_ROW, policy_width,
-      f"PPO policy, {hz} Hz\noffsets of up to ±{task.RESIDUAL_SCALE} rad\n"
+      f"PPO policy, {hz} Hz\noffsets of up to ±{_RESIDUAL.value} rad\n"
       "on 4 joints",
       _ORANGE,
   )
@@ -94,7 +97,7 @@ def main(argv):
          _ORANGE)
   ax.text(
       (sim_x + sum_x + policy_width / 2) / 2, _POLICY_ROW - 0.12,
-      "joint angles and\nvelocities, hoop\nposition, swing time",
+      "joint angles and\nvelocities, hoop\nposition and angle,\nwind, ball drag",
       ha="center", va="top", color=_MUTED, fontsize=9,
   )
 
