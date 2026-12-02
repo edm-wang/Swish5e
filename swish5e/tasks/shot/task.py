@@ -62,6 +62,7 @@ def ur5e_shot_env(
     gain_randomization: float = 0.2,
     distance_range: tuple[float, float] = (1.5, 2.5),
     approach_range: tuple[float, float] | None = None,
+    half_court: bool = False,
 ) -> config.Environment:
   """UR5e shot environment configuration.
 
@@ -79,6 +80,10 @@ def ur5e_shot_env(
       degrees, for shots from the wing rather than straight on. When given,
       the policy also observes this angle, so pass (0, 0) rather than None to
       run a policy trained with it on straight-on shots.
+    half_court: Stand the robot anywhere on the half court in front of the
+      rim (1 m to about 7 m away, up to 90 degrees off straight on). Replaces
+      the two ranges above unless `approach_range` is also given, which then
+      sets fixed test conditions for a policy trained on the half court.
 
   Returns:
     The environment config.
@@ -141,7 +146,7 @@ def ur5e_shot_env(
           output_shape=(num_active,)
       ),
   }
-  if approach_range is not None:
+  if approach_range is not None or half_court:
     policy_obs["approach"] = config.Obs(
         mdp.obs_approach,
         hoop_key="hoop/mocap_pos",
@@ -225,6 +230,7 @@ def ur5e_shot_env(
           launch_angle=LAUNCH_ANGLE,
           speed_scale=speed_scale,
           approach_range=reset.degrees(*(approach_range or (0.0, 0.0))),
+          half_court=half_court and approach_range is None,
       ),
   }
   if gain_randomization > 0:

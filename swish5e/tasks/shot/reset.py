@@ -7,6 +7,7 @@ from reaf.simulation.torch import environment
 from reaf.simulation.torch import noise
 import torch
 
+from swish5e import arena
 from swish5e.baseline import throw_model
 
 
@@ -22,6 +23,8 @@ class ShotResetter(environment.EnvironmentReset):
       launch_angle: float,
       speed_scale: float = 1.0,
       approach_range: tuple[float, float] = (0.0, 0.0),
+      half_court: bool = False,
+      min_distance: float = 1.0,
   ):
     """Initializes the resetter.
 
@@ -35,6 +38,11 @@ class ShotResetter(environment.EnvironmentReset):
       approach_range: Angle the hoop is turned away from facing the robot, in
         radians. Zero is a straight-on shot; at 90 degrees the robot would be
         level with the backboard.
+      half_court: Stand the robot anywhere on the half court in front of the
+        rim instead: uniform over the floor from the rim's level out to the
+        halfway line and between the sidelines. Replaces `distance_range` and
+        `approach_range`.
+      min_distance: Closest the robot stands to the rim on the half court.
     """
     self._base_pos = base_pos
     self._distance_range = distance_range
@@ -44,6 +52,8 @@ class ShotResetter(environment.EnvironmentReset):
     # Calibration gain on the baseline's release speed.
     self._speed_scale = speed_scale
     self._approach_range = approach_range
+    self._half_court = half_court
+    self._min_distance = min_distance
     self._model = throw_model.ur5e_throw_model()
 
   def on_reset(self, config: Any, env_mask: torch.Tensor) -> None:
@@ -53,7 +63,16 @@ class ShotResetter(environment.EnvironmentReset):
     def sample(low: float, high: float) -> torch.Tensor:
       return noise.sample_uniform((nworld,), device, low=low, high=high)
 
-    distance = sample(*self._distance_range)
+    if self._half_court:
+      # The robot's spot in the hoop's frame: x out from the rim into the
+      # court, y along the endline.
+      out = sample(0.0, arena.HALF_LENGTH - arena.ENDLINE)
+      across = sample(-arena.HALF_WIDTH, arena.HALF_WIDTH)
+      distance = torch.hypot(out, across).clamp(min=self._min_distance)
+      approach = torch.atan2(across, out)
+    else:
+      distance = sample(*self._distance_range)
+      approach = sample(*self._approach_range)
     bearing = sample(*self._bearing_range)
     height = sample(*self._height_range)
     base = torch.tensor(self._base_pos, device=device)
@@ -66,7 +85,7 @@ class ShotResetter(environment.EnvironmentReset):
         dim=-1,
     )
     # The hoop faces the robot, turned by the approach angle of the shot.
-    yaw = bearing + sample(*self._approach_range)
+    yaw = bearing + approach
     zeros = torch.zeros_like(yaw)
     hoop_quat = torch.stack(
         [torch.cos(yaw / 2), zeros, zeros, torch.sin(yaw / 2)], dim=-1

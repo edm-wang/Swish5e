@@ -100,3 +100,18 @@ def test_angled_hoop_is_observed_and_turned():
   assert torch.allclose(
       approach, torch.stack([expected.sin(), expected.cos()]), atol=1e-4
   )
+
+
+def test_half_court_puts_the_robot_in_front_of_the_rim():
+  cfg = task.ur5e_shot_env(gain_randomization=0.0, half_court=True)
+  cfg.sim.nworld = 1
+  cfg.sim.xpu_device = "cpu"
+  cfg.sim.impl = "cpp"
+  court = flat_scene.build_env(cfg)
+  torch.manual_seed(0)
+  for _ in range(20):
+    observation = court.reset().observation["policy"][0]
+    distance = float(torch.linalg.norm(observation[:2]))
+    assert 1.0 - 1e-4 <= distance < 7.0
+    # In front of the rim: within 90 degrees of straight on.
+    assert float(observation[-1]) >= -1e-4
