@@ -51,6 +51,17 @@ function fit(slide, file, x, y, w, h) {
   slide.addImage({ path: file, x: x + (w - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih });
 }
 
+// Embeds a video in a box, keeping its shape, with a still as the poster.
+function video(slide, file, still, x, y, w, h) {
+  const s = pngSize(still);
+  const scale = Math.min(w / s.w, h / s.h);
+  const iw = s.w * scale, ih = s.h * scale;
+  slide.addMedia({
+    type: "video", path: file, x: x + (w - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih,
+    cover: "image/png;base64," + fs.readFileSync(still).toString("base64"),
+  });
+}
+
 function content(title, notes) {
   const slide = pres.addSlide({ masterName: "CONTENT" });
   slide.addText(title, {
@@ -157,9 +168,9 @@ if (want(4)) {
 
 // 5. Training at scale --------------------------------------------------
 if (want(5)) {
-  const slide = content("Training: 4,096 robots shooting in parallel", "Embed share/video_training_grid.mp4 (exploration noise, what the start of training looks like) or share/video_training_grid_policy.mp4 (trained policy) here in place of the still. 3,000 PPO iterations x 4,096 environments x 32 steps = about 393 million control steps, roughly 70 minutes on one GPU.");
-  fit(slide, R("results/dr20_hard/grid_frame_150.png"), 0.6, 1.45, 8.3, 4.7);
-  caption(slide, "Still from video_training_grid_policy.mp4: each court is one environment. Replace with the video.", 0.6, 6.25, 8.3);
+  const slide = content("Training: 4,096 robots shooting in parallel", "The embedded video is share/video_training_grid_policy.mp4 (trained policy). share/video_training_grid.mp4 is the same grid with exploration noise, which is what the start of training looks like. 3,000 PPO iterations x 4,096 environments x 32 steps = about 393 million control steps, roughly 70 minutes on one GPU.");
+  video(slide, R("share/video_training_grid_policy.mp4"), R("results/dr20_hard/grid_frame_150.png"), 0.6, 1.45, 8.3, 4.7);
+  caption(slide, "Video (click to play): each court is one environment, shown with the trained policy.", 0.6, 6.25, 8.3);
   stat(slide, "4,096", "environments in parallel", 9.3, 1.45, 3.4, NAVY);
   stat(slide, "~70 min", "3,000 iterations on one GPU", 9.3, 3.7, 3.4, NAVY);
 }
@@ -209,9 +220,24 @@ if (want(9)) {
 
 // 10. Shot clip -----------------------------------------------------------
 if (want(10) && have("results/dr20_hard/shots_frame.png")) {
-  const slide = content("Side by side: the same shots, baseline and policy", "Embed share/video_hard_shots.mp4 here in place of the still. Same hoop positions, wind and gains for both controllers.");
-  fit(slide, R("results/dr20_hard/shots_frame.png"), 0.6, 1.45, 12.1, 5.0);
-  caption(slide, "Still from video_hard_shots.mp4. Replace with the video.", 0.6, 6.5, 12);
+  const slide = content("Side by side: the same shots, baseline and policy", "The embedded video is share/video_hard_shots.mp4. Same hoop positions, wind and gains for both controllers.");
+  video(slide, R("share/video_hard_shots.mp4"), R("results/dr20_hard/shots_frame.png"), 0.6, 1.45, 12.1, 4.9);
+  caption(slide, "Video (click to play): six shots, each under identical conditions for both controllers. Baseline 0 of 6, policy 5 of 6.", 0.6, 6.45, 12);
+}
+
+// 10b. Live demo
+if (want(14)) {
+  const slide = content("Live demo", "Run from the repo root after `make setup`. On macOS the viewer needs mjpython; on Linux use .venv/bin/python. Each shot runs twice under identical conditions: scripted baseline first, then the policy. The terminal prints distance, rim height, wind and the outcome. Flags: --speed=0.6 (default, slower than real time), --policy_only, --seed=N to pick different shots. In a headless check of seeds 0-7 the baseline made 0 of 8 and the policy 7 of 8.");
+  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.6, y: 1.7, w: 12.1, h: 1.1, fill: { color: NAVY }, line: { color: NAVY }, rectRadius: 0.08 });
+  slide.addText(".venv/bin/mjpython scripts/demo.py", {
+    x: 0.9, y: 1.7, w: 11.5, h: 1.1, fontFace: "Courier New", fontSize: 26, color: WHITE, valign: "middle", margin: 0, isTextBox: true,
+  });
+  bullets(slide, [
+    "The robot shoots from a new random spot each time, with new rim height, wind, ball weight and motor gains.",
+    "Each shot is played twice under identical conditions: the physics baseline, then baseline plus the learned correction.",
+    "The terminal shows the conditions and make or miss for each.",
+    "Weights are in the repo: checkpoints/dr20_hard.pt.",
+  ], 0.6, 3.2, 12.1, 3.5, 18);
 }
 
 // 11. Earlier setting ------------------------------------------------------

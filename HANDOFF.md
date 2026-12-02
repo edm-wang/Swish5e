@@ -1,4 +1,199 @@
-# Swish5e handoff: trained policies and the "real world" evaluation
+# Swish5e handoff
+
+For Eric. The first part is the update of 2 December: what changed since the
+first handoff (commit `66c16db`, the `dr20_v2` and `dr20_far` checkpoints),
+and what you need for the slides, the video and the live demo. The first
+handoff follows below it, unchanged, because its description of the policy's
+interface and of the "real world" evaluation still applies.
+
+# Update, 2 December
+
+## The short version
+
+- The task is now much harder: the robot shoots from **anywhere on the half
+  court**, with **air drag, wind, a ball of varying weight**, varying rim
+  height and varying motor gains.
+- On that setting the scripted physics baseline makes **5.5%** of shots and
+  the baseline plus the residual PPO policy makes **93.7%** (2,048 held-out
+  shots, one training seed).
+- The trained weights are in the repo, with a script for the live demo.
+- A draft deck with the videos embedded is in `share/`.
+
+## Get set up
+
+```bash
+git pull
+make setup          # once; installs into .venv (CPU is enough for the demo)
+```
+
+## Live demo
+
+```bash
+.venv/bin/mjpython scripts/demo.py     # macOS
+.venv/bin/python scripts/demo.py       # Linux
+```
+
+An interactive MuJoCo window opens. Each shot is played twice under identical
+conditions (same spot, rim height, wind, ball and motor gains): first the
+scripted baseline, then the baseline plus the policy. The terminal prints the
+distance, rim height, wind and make or miss. Close the window to stop.
+
+| Flag | What it does |
+|---|---|
+| `--speed=0.6` | Playback speed (default 0.6; 1.0 is real time) |
+| `--policy_only` | Skip the baseline run of each shot |
+| `--seed=N` | Start from a different shot; shots are seeds N, N+1, ... |
+| `--shots=N` | Stop after N shots |
+| `--headless` | No window, just the printed results; use it to check a setup |
+
+With the default seed, shots 0 to 7 go: baseline 0 of 8, policy 7 of 8 (the
+policy misses shot 5, a 5.6 m shot in a 2.8 m/s wind). Run it once before the
+talk and pick a `--seed` you like.
+
+Tested on macOS: the headless run, and one shot in the viewer. The camera
+framing in the viewer has not been tuned by eye; drag with the mouse to
+adjust.
+
+## Weights
+
+`checkpoints/dr20_hard.pt` is the policy for the hard setting (run
+`dr20_hard`, iteration 2,999). It only works with the environment arguments
+it was trained with, which `scripts/demo.py` uses by default:
+
+```json
+{"half_court": true, "air": true, "wind_speed": 3.0,
+ "ball_weight_variation": 0.3, "residual_scale": 0.5}
+```
+
+Pass the same JSON as `--env_overrides` to `scripts/evaluate.py`,
+`scripts/render_shot.py` and `scripts/render_training.py`, with
+`--checkpoint=checkpoints/dr20_hard.pt`. The earlier policies (`dr20_v2`,
+`dr20_far`) were sent separately with the first handoff and take the
+arguments described there.
+
+## What changed in the task
+
+All of this is in `swish5e/tasks/shot/` and is off by default, so the earlier
+runs still reproduce.
+
+| Argument | What it does |
+|---|---|
+| `distance_range` | Range of straight-on shooting distances (earlier runs) |
+| `approach_range` | Turns the hoop away from facing the robot, for angled shots |
+| `half_court` | Puts the robot uniformly anywhere on the half court in front of the rim: 1 m to about 7 m away, up to 90° off straight on |
+| `air` | Air drag on the ball, which the baseline's projectile model ignores |
+| `wind_speed` | Horizontal wind in a random direction, up to this speed |
+| `ball_weight_variation` | Ball weight ± this fraction; it changes how much the air slows the ball |
+| `residual_scale` | Largest joint offset the policy can add (0.3 rad before, 0.5 rad for the hard run) |
+
+The policy still adds a correction to the scripted swing on four joints at
+50 Hz. With `half_court` or `approach_range` it also observes the shot angle,
+and with `air` it observes the wind and the ball's drag.
+
+The scene also gained a net, backboard markings, a hoop stand and a half
+court drawn to the mini hoop's scale (0.48 of FIBA: free-throw line 2.03 m
+and three-point line 3.24 m from the rim). These are visual only.
+
+## What the new policy sees and outputs
+
+Observation, 27 numbers: the 21 of the first handoff in the same order, then
+
+| Term | Size | Meaning |
+|---|---|---|
+| `approach` | 2 | Sine and cosine of the angle the hoop is turned from facing the robot |
+| `wind` | 3 | Wind velocity in the world frame, m/s (the third is always 0) |
+| `drag` | 1 | The ball's drag divided by the nominal ball's (1.0 for the nominal ball) |
+
+Action: still 4 numbers, now multiplied by 0.5 and clipped to ±0.5 rad.
+
+For the "real world" evaluation this means your side also has to supply the
+hoop's orientation, a wind estimate and the ball's drag (or weight) for this
+policy. The older `dr20_far` policy needs none of them.
+
+## Results on the hard setting
+
+Run `dr20_hard`: 3,000 PPO iterations, 4,096 parallel environments, about 70
+minutes on one GPU. Files are in `results/dr20_hard/`.
+
+| | Baseline | Policy |
+|---|---|---|
+| Whole training distribution (2,048 shots) | 5.5% | 93.7% |
+| Free-throw distance, 2.03 m | 8% | 99% |
+| Three-point distance, 3.24 m | 4% | 98% |
+| 5.5 m | 2% | 85% |
+| 7 m, near the halfway line | 1% | 58% |
+| Straight on | 6% | 96% |
+| ±60° | 4% | 92 to 94% |
+| ±90°, level with the backboard | 4% | 78 to 85% |
+
+The by-distance and by-angle rows are 1,024 shots each. The policy is weakest
+beyond about 5.5 m and in the corners.
+
+## What is in `share/`
+
+| File | What it is |
+|---|---|
+| `Swish5e_results_draft.pptx` | Draft deck, 14 slides, speaker notes with the exact numbers |
+| `video_training_grid_policy.mp4` | 48 courts with the trained policy, camera pulling back (embedded in the deck) |
+| `video_training_grid.mp4` | The same grid with exploration noise, as at the start of training |
+| `video_hard_shots.mp4` | Baseline and policy side by side on six hard-setting shots (embedded in the deck) |
+| `09` to `13` figures | Hard setting: by angle, by distance, what varies, court map, training curve |
+| `01` to `08` figures and the other three videos | Method diagram and the earlier straight-on results |
+
+About the deck:
+- Two videos are embedded (training grid, side-by-side shots). Click to play.
+- The method diagram still says the correction is ±0.3 rad; the hard run
+  used ±0.5 rad.
+- It was previewed through Quick Look, not PowerPoint, so check fonts and
+  spacing.
+- It is rebuilt by `scripts/build_deck.js` (needs `npm install pptxgenjs`);
+  edits made in PowerPoint are lost if you rebuild.
+- The last slide is a file list for you; delete it before presenting.
+
+## Still running
+
+Two comparison runs on the half court, to show what each effect costs:
+`dr20_court_v2` (no air) and `dr20_air_v2` (drag only, no wind or weight
+change). They are training on Babel. Their numbers are not in the deck yet.
+
+## Things to know
+
+- Simulation only. The swing needs joint speeds of roughly 5 to 6 rad/s at
+  medium range, above a real UR5e's limit of about 3.1 rad/s.
+- The policy is told the wind and the ball's drag. A real system would have
+  to measure or estimate them.
+- One training seed per result.
+- Ball size is not varied. Ball weight only acts through air drag; the bounce
+  off the rim is unchanged.
+- A training job that is preempted on Babel and resumes from its checkpoint
+  loses most of its make rate and trains for 3,000 more iterations instead of
+  finishing. The cause is not found. Use a pool that is not preempted, or a
+  fresh run name.
+
+## Useful commands
+
+```bash
+# Evaluate the weights on 64 shots, baseline first.
+.venv/bin/python scripts/evaluate.py --nworld=64 \
+    --env_overrides='{"half_court": true, "air": true, "wind_speed": 3.0, "ball_weight_variation": 0.3, "residual_scale": 0.5}'
+.venv/bin/python scripts/evaluate.py --nworld=64 \
+    --checkpoint=checkpoints/dr20_hard.pt \
+    --env_overrides='{"half_court": true, "air": true, "wind_speed": 3.0, "ball_weight_variation": 0.3, "residual_scale": 0.5}'
+
+# Redraw the figures of what varies and the court map.
+.venv/bin/python scripts/plot_variations.py --output=results/dr20_hard \
+    --shots=results/dr20_hard
+```
+
+# First handoff, 1 December
+
+Kept as written. Three things in it are now out of date:
+
+- "No interactive viewer demo": there is one now, `scripts/demo.py` (above).
+- "Only actuator gains are randomized ... air drag [is] fixed": air drag,
+  wind and ball weight can now be turned on (above).
+- Multi-world runs on a Mac: `scripts/evaluate.py` with a handful of worlds
+  runs on MuJoCo Warp on a Mac's CPU.
 
 For Eric. This covers what is trained, how to run it, what the policy expects
 at its inputs and outputs, and where a second "real" simulator would plug in.

@@ -5,3 +5,5 @@ __pycache__/
 runs/
 *.pt
 .DS_Store
+# Trained weights kept in the repo for the demo.
+!checkpoints/*.pt
