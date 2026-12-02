@@ -28,6 +28,9 @@ VENV=${VENV:-$DATA/venv-cu12}
 RUN=${RUN:-$DATA/runs/${RUN_NAME:-ur5e_shot}}
 EVAL_SHOTS=${EVAL_SHOTS:-2048}
 EVAL_SEED=${EVAL_SEED:-1000}
+# JSON environment arguments for the final evaluation; set it to match
+# --env_overrides when those change the policy's observation.
+EVAL_ENV_OVERRIDES=${EVAL_ENV_OVERRIDES:-}
 export UV_CACHE_DIR=$DATA/uv-cache
 export UV_LINK_MODE=copy
 export UV_PYTHON_INSTALL_DIR=$DATA/uv-python
@@ -61,5 +64,6 @@ for controller in baseline policy; do
   fi
   python scripts/evaluate.py --device=cuda:0 --nworld="$EVAL_SHOTS" \
     --seed="$EVAL_SEED" --output="$RUN/eval_$controller.json" \
+    ${EVAL_ENV_OVERRIDES:+--env_overrides="$EVAL_ENV_OVERRIDES"} \
     "${checkpoint[@]}"
 done
