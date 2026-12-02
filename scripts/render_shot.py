@@ -8,6 +8,7 @@ Each clip shows `--shots` consecutive throws. With `--checkpoint`, the baseline
 """
 
 import dataclasses
+import json
 
 from absl import app
 from absl import flags
@@ -31,6 +32,9 @@ _CHECKPOINT = flags.DEFINE_string(
     "checkpoint", None, "A model_*.pt file or run directory (optional)."
 )
 _OUTPUT = flags.DEFINE_string("output", "shot.mp4", "Output video path.")
+_ENV_OVERRIDES = flags.DEFINE_string(
+    "env_overrides", None, "JSON dict of arguments for the environment config."
+)
 _SHOTS = flags.DEFINE_integer("shots", 4, "Number of throws in the clip.")
 _SEED = flags.DEFINE_integer("seed", 0, "Random seed for hoop positions.")
 _FPS = flags.DEFINE_integer("fps", 25, "Video frame rate; 50 is real time.")
@@ -46,17 +50,17 @@ def _aim(camera: mujoco.MjvCamera, hoop_pos: np.ndarray, yaw: float) -> None:
   The court moves with the hoop from shot to shot. A camera fixed to the court
   shows the robot shooting from a different spot each time.
   """
-  # Look at a point in front of the hoop, from the side and a little behind
-  # the shooter.
-  forward, up = -1.3, 0.9
+  # Look down on the court in front of the hoop, from the side and a little
+  # behind the shooter, so the lines fill the frame.
+  forward, up = -1.5, 0.9
   camera.lookat[:] = [
       hoop_pos[0] + forward * np.cos(yaw),
       hoop_pos[1] + forward * np.sin(yaw),
       up,
   ]
-  camera.distance = 5.6
-  camera.azimuth = 68.0 + np.degrees(yaw)
-  camera.elevation = -14.0
+  camera.distance = 5.2
+  camera.azimuth = 62.0 + np.degrees(yaw)
+  camera.elevation = -30.0
 
 
 def _label(frame: np.ndarray, name: str, made: bool) -> np.ndarray:
@@ -79,7 +83,8 @@ def render(
   agent_cfg = entry.runner_cfg
   agent_cfg.nworld = 1
   torch.manual_seed(_SEED.value)
-  env = entry.env_builder(nworld=1, device="cpu", impl="cpp")
+  overrides = json.loads(_ENV_OVERRIDES.value) if _ENV_OVERRIDES.value else {}
+  env = entry.env_builder(nworld=1, device="cpu", impl="cpp", **overrides)
   wrapped = vecenv_wrapper.RslRlVecEnvWrapper(
       env, cfg=agent_cfg.vecenv_wrapper_cfg
   )
