@@ -133,7 +133,8 @@ beyond about 5.5 m and in the corners.
 
 | File | What it is |
 |---|---|
-| `Swish5e_results_draft.pptx` | Draft deck, 13 slides, speaker notes with the exact numbers |
+| `Ball_revised.pptx` | The shared deck (18 slides): our slides 1-11 and 18 rebuilt with less text by `scripts/restyle_deck.py`, your Gazebo slides 12-17 kept, with typos and page numbers fixed |
+| `slides/` | The title-free figures used on those slides, drawn by `scripts/plot_slides.py` |
 | `video_training_policy.mp4` | 48 courts with the trained policy, camera pulling back (embedded in the deck) |
 | `video_training_exploration.mp4` | The same grid with exploration noise, as at the start of training |
 | `video_baseline_vs_policy.mp4` | Baseline and policy side by side on six shots (embedded in the deck) |
@@ -148,12 +149,12 @@ The figures and clips of the earlier straight-on setting were removed from
 `results/dr20_v2` and `results/dr20_far`.
 
 About the deck:
-- Two videos are embedded (training grid, side-by-side shots). Click to play.
-- It was previewed through Quick Look, not PowerPoint, so check fonts and
-  spacing.
-- It is rebuilt by `scripts/build_deck.js` (needs `npm install pptxgenjs`);
-  edits made in PowerPoint are lost if you rebuild.
-- The last slide is a file list for you; delete it before presenting.
+- The videos are not embedded; the deck lives in Google Slides, so insert
+  them there (slides 5 and 10).
+- Slides 12-17 use the earlier `dr20_far` policy; slide 12 now says so.
+- Slide 16 has three sets of numbers (the table, the bars, and the notes)
+  that do not obviously agree; worth a check.
+- Speaker notes still hold the exact numbers taken off the slides.
 
 ## Still running
 
