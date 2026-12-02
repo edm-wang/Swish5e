@@ -69,7 +69,7 @@ def _load_evals(results: str, key: str = "r") -> dict[str, dict[float, dict]]:
   evals = {name: {} for name in _SERIES}
   for path in glob.glob(os.path.join(results, f"eval_*_{key}*.json")):
     match = re.fullmatch(
-        rf"eval_(\w+)_{key}([\d.]+)\.json", os.path.basename(path)
+        rf"eval_(\w+)_{key}(-?[\d.]+)\.json", os.path.basename(path)
     )
     if match and match.group(1) in evals:
       with open(path) as f:
@@ -388,11 +388,57 @@ def plot_distance(results: str) -> None:
   plt.close(fig)
 
 
+def plot_angle(results: str) -> None:
+  evals = _load_evals(results, key="a")
+  if not evals["baseline"]:
+    return
+  shots = next(iter(evals["baseline"].values()))["shots"]
+  fig, ax = plt.subplots(figsize=(7.5, 4.6), dpi=200)
+  for name, (label, color) in _SERIES.items():
+    xs = sorted(evals[name])
+    rates = [100 * evals[name][x]["make_rate"] for x in xs]
+    ax.plot(
+        xs, rates, color=color, linewidth=2, marker="o", markersize=8,
+        markeredgecolor="white", markeredgewidth=2, label=label, clip_on=False,
+    )
+    above = name == "policy"
+    for x, rate in zip(xs, rates):
+      if x in (xs[0], 0.0, xs[-1]):
+        ax.annotate(
+            f"{rate:.0f}%", (x, rate), textcoords="offset points",
+            xytext=(0, 9 if above else -17), ha="center", color=_TEXT,
+            fontsize=11,
+        )
+  ax.set_ylim(0, 122)
+  ax.set_yticks([0, 25, 50, 75, 100])
+  ax.set_yticklabels([f"{v}%" for v in (0, 25, 50, 75, 100)])
+  xs = sorted(evals["baseline"])
+  ax.set_xticks(xs)
+  ax.set_xticklabels([f"{x:+.0f}°" if x else "0°" for x in xs])
+  ax.set_xlabel(
+      "Angle of the shot from straight on (0° faces the backboard)",
+      color=_MUTED, fontsize=11, labelpad=8,
+  )
+  subtitle = (
+      f"{shots} shots per point; actuator gains vary by"
+      f" ±{100 * _TRAIN_RANDOMIZATION.value:.0f}%"
+  )
+  if _TRAINED_ON.value:
+    subtitle += f"; policy trained on {_TRAINED_ON.value}"
+  _titles(ax, "Make rate by shot angle", subtitle)
+  _style(ax)
+  ax.legend(frameon=False, loc="center left", fontsize=11, labelcolor=_TEXT)
+  fig.tight_layout()
+  fig.savefig(os.path.join(results, "angle.png"), facecolor="white")
+  plt.close(fig)
+
+
 def main(argv):
   del argv
   plot_distance(_RESULTS.value)
+  plot_angle(_RESULTS.value)
   if _DISTANCES_ONLY.value:
-    print(f"wrote distance.png to {_RESULTS.value}")
+    print(f"wrote distance.png and angle.png to {_RESULTS.value}")
     return
   plot_robustness(_RESULTS.value)
   plot_training_curve(_RESULTS.value)

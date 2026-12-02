@@ -82,3 +82,21 @@ def test_ball_dropped_beside_the_rim_misses(env):
   _run_until_done(env)
   assert not bool(throw._scored)
   assert float(throw._miss_dist) == pytest.approx(0.4, abs=0.02)
+
+
+def test_angled_hoop_is_observed_and_turned():
+  cfg = task.ur5e_shot_env(
+      speed_scale=1.0, gain_randomization=0.0, approach_range=(40.0, 40.0)
+  )
+  cfg.sim.nworld = 1
+  cfg.sim.xpu_device = "cpu"
+  cfg.sim.impl = "cpp"
+  angled = flat_scene.build_env(cfg)
+  timestep = angled.reset()
+  assert timestep.observation["policy"].shape == (1, 23)
+  # The approach terms are the last two of the policy's observation.
+  approach = timestep.observation["policy"][0, -2:]
+  expected = torch.deg2rad(torch.tensor(40.0))
+  assert torch.allclose(
+      approach, torch.stack([expected.sin(), expected.cos()]), atol=1e-4
+  )

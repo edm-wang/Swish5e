@@ -61,6 +61,7 @@ def ur5e_shot_env(
     release_delay: float = 0.0,
     gain_randomization: float = 0.2,
     distance_range: tuple[float, float] = (1.5, 2.5),
+    approach_range: tuple[float, float] | None = None,
 ) -> config.Environment:
   """UR5e shot environment configuration.
 
@@ -74,6 +75,10 @@ def ur5e_shot_env(
     distance_range: Horizontal distance from the robot's base to the rim
       centre, in metres. At the scale of the mini hoop the free-throw line is
       2.03 m from the rim and the three-point line 3.24 m.
+    approach_range: Angle the hoop is turned away from facing the robot, in
+      degrees, for shots from the wing rather than straight on. When given,
+      the policy also observes this angle, so pass (0, 0) rather than None to
+      run a policy trained with it on straight-on shots.
 
   Returns:
     The environment config.
@@ -136,6 +141,13 @@ def ur5e_shot_env(
           output_shape=(num_active,)
       ),
   }
+  if approach_range is not None:
+    policy_obs["approach"] = config.Obs(
+        mdp.obs_approach,
+        hoop_key="hoop/mocap_pos",
+        quat_key="hoop/mocap_quat",
+        base_pos=constant.BASE_POS,
+    ).configure(output_shape=(2,))
   critic_obs = dict(policy_obs)
   critic_obs["ball_to_hoop"] = config.Obs(
       mdp.obs_relative, key="ball/xpos", hoop_key="hoop/mocap_pos"
@@ -212,6 +224,7 @@ def ur5e_shot_env(
           height_range=(0.9, 1.5),
           launch_angle=LAUNCH_ANGLE,
           speed_scale=speed_scale,
+          approach_range=reset.degrees(*(approach_range or (0.0, 0.0))),
       ),
   }
   if gain_randomization > 0:

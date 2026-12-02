@@ -18,6 +18,19 @@ def obs_hoop(
   return hoop - torch.as_tensor(base_pos, dtype=hoop.dtype, device=hoop.device)
 
 
+def obs_approach(
+    features: Features, hoop_key: str, quat_key: str, base_pos: Sequence[float]
+) -> torch.Tensor:
+  """Sine and cosine of the angle the hoop is turned from facing the robot."""
+  hoop, quat = features[hoop_key], features[quat_key]
+  base = torch.as_tensor(base_pos, dtype=hoop.dtype, device=hoop.device)
+  offset = hoop - base
+  bearing = torch.atan2(offset[..., 1], offset[..., 0])
+  yaw = 2.0 * torch.atan2(quat[..., 3], quat[..., 0])
+  approach = yaw - bearing
+  return torch.stack([torch.sin(approach), torch.cos(approach)], dim=-1)
+
+
 def obs_relative(
     features: Features, key: str, hoop_key: str
 ) -> torch.Tensor:

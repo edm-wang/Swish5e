@@ -21,6 +21,7 @@ class ShotResetter(environment.EnvironmentReset):
       height_range: tuple[float, float],
       launch_angle: float,
       speed_scale: float = 1.0,
+      approach_range: tuple[float, float] = (0.0, 0.0),
   ):
     """Initializes the resetter.
 
@@ -30,6 +31,10 @@ class ShotResetter(environment.EnvironmentReset):
       bearing_range: Direction of the hoop from the base, in radians.
       height_range: Rim height above the floor.
       launch_angle: Launch angle of the baseline throw, in radians.
+      speed_scale: Calibration gain on the baseline's release speed.
+      approach_range: Angle the hoop is turned away from facing the robot, in
+        radians. Zero is a straight-on shot; at 90 degrees the robot would be
+        level with the backboard.
     """
     self._base_pos = base_pos
     self._distance_range = distance_range
@@ -38,6 +43,7 @@ class ShotResetter(environment.EnvironmentReset):
     self._launch_angle = launch_angle
     # Calibration gain on the baseline's release speed.
     self._speed_scale = speed_scale
+    self._approach_range = approach_range
     self._model = throw_model.ur5e_throw_model()
 
   def on_reset(self, config: Any, env_mask: torch.Tensor) -> None:
@@ -59,9 +65,11 @@ class ShotResetter(environment.EnvironmentReset):
         ],
         dim=-1,
     )
-    zeros = torch.zeros_like(bearing)
+    # The hoop faces the robot, turned by the approach angle of the shot.
+    yaw = bearing + sample(*self._approach_range)
+    zeros = torch.zeros_like(yaw)
     hoop_quat = torch.stack(
-        [torch.cos(bearing / 2), zeros, zeros, torch.sin(bearing / 2)], dim=-1
+        [torch.cos(yaw / 2), zeros, zeros, torch.sin(yaw / 2)], dim=-1
     )
     hoop = self._env.device_layer.get_device("hoop")
     hoop.set_pos(env_mask, hoop_pos)
